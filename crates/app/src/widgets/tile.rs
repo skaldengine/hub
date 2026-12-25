@@ -20,7 +20,7 @@ pub fn cover(ui: &Ui, picture: Option<&TextureHandle>, icon: &str, r: Rect, roun
         ui.painter().text(r.center(), Align2::CENTER_CENTER, icon, font, theme::ACCENT_DIM);
         return;
     };
-    let size = t.size_vec2();
+    let size = t.resolution_vec2();
     let k = (r.width() / size.x).max(r.height() / size.y);
     let part = r.size() / (size * k);
     let from = (Vec2::splat(1.0) - part) * 0.5;

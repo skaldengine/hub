@@ -118,7 +118,7 @@ pub fn line(ui: &mut Ui, words: &str, color: Color32) -> Response {
 }
 
 pub fn field_id(name: &str) -> egui::Id {
-    egui::Id::new(("field", name))
+    egui::Id::unique(("field", name))
 }
 
 pub fn field(ui: &mut Ui, sign: Option<&str>, words: &mut String, hint: &str, name: &str) -> Response {

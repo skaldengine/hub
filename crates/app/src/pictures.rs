@@ -80,7 +80,7 @@ kinds!(
 );
 
 pub fn kind(ctx: &Context, name: &str) -> Option<TextureHandle> {
-    let id = Id::new(("kind", name));
+    let id = Id::unique(("kind", name));
     if let Some(t) = ctx.data(|d| d.get_temp::<TextureHandle>(id)) {
         return Some(t);
     }

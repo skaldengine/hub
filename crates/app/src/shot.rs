@@ -72,8 +72,8 @@ impl App for Shot {
 
 fn take(ctx: &Context, file: PathBuf, done: Arc<Mutex<Option<bool>>>) {
     ctx.request_screenshot(move |image| {
-        let [w, h] = image.size;
-        let bytes: Vec<u8> = image.pixels.iter().flat_map(|p| [p.r(), p.g(), p.b()]).collect();
+        let [w, h] = image.size();
+        let bytes: Vec<u8> = image.pixels().iter().flat_map(|p| [p.r(), p.g(), p.b()]).collect();
         let saved = save(&file, &bytes, w as u32, h as u32);
         *done.lock().unwrap() = Some(saved);
     });

@@ -58,7 +58,7 @@ fn the_programs_are_replaced_together() {
         fs::write(&file, pack(&items, "hub.tar.gz")).unwrap();
         file
     };
-    let swap = |f| update::Place(place.clone()).swap(&s.hub, f, &Job::default());
+    let swap = |f: &std::path::Path| update::Place(place.clone()).swap(&s.hub, f, &Job::default());
     assert_eq!(swap(&make(&names[..1])).unwrap_err().code, "bad_archive");
     assert_eq!(fs::read_to_string(place.join(&names[0])).unwrap(), "old");
     swap(&make(&names)).unwrap();

@@ -21,7 +21,7 @@ impl Dialog {
 
 pub fn show(w: &mut Window, ctx: &Context) {
     let Some(mut dialog) = w.dialog.take() else { return };
-    let shown = Modal::new(Id::new("dialog")).show(ctx, |ui| {
+    let shown = Modal::new(Id::unique("dialog")).show(ctx, |ui| {
         ui.set_width(440.0);
         match &mut dialog {
             Dialog::Remove(v) => remove(w, ui, v),
