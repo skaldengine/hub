@@ -37,7 +37,7 @@ impl Engine {
         c.env_remove("SKALD_HOME").env_remove(crate::hub::HOME).env_remove(crate::hub::SERVER).stdin(Stdio::null());
         c
     }
-    fn call(&self, change: impl FnOnce(&mut Command), limit: Duration) -> Result<String> {
+    fn call(&self, change: impl FnOnce(&mut Command) -> &mut Command, limit: Duration) -> Result<String> {
         let mut c = self.command();
         change(&mut c);
         let said = listen(c.stdout(Stdio::piped()).stderr(Stdio::piped()), limit).map_err(|e| self.dead(&e))?;
@@ -53,30 +53,26 @@ impl Engine {
         Fail::new("engine_dead").with("version", &self.id).with("detail", e)
     }
     pub fn kinds(&self) -> Result<Vec<Kind>> {
-        Ok(read_kinds(&self.call(|c| drop(c.args(["new", "--help"])), SHORT)?))
+        Ok(read_kinds(&self.call(|c| c.args(["new", "--help"]), SHORT)?))
     }
     pub fn create(&self, folder: &Path, name: &str, kind: Option<&str>) -> Result<PathBuf> {
-        let change = |c: &mut Command| {
-            c.current_dir(folder).args(["new", name]);
-            if let Some(kind) = kind {
-                c.args(["--kind", kind]);
-            }
-        };
-        self.call(change, LONG)?;
+        let kind = kind.map(|k| ["--kind", k]);
+        let kind = kind.iter().flatten();
+        self.call(|c| c.current_dir(folder).args(["new", name]).args(kind), LONG)?;
         let places = [folder.join(name), folder.join("games").join(name)];
         let made = places.into_iter().find(|p| p.join("game.toml").is_file());
         made.ok_or_else(|| Fail::new("not_created").with("path", folder.join(name).display()))
     }
     pub fn doctor(&self) -> Result<Value> {
-        let text = self.call(|c| drop(c.arg("doctor")), SHORT)?;
+        let text = self.call(|c| c.arg("doctor"), SHORT)?;
         serde_json::from_str(&text).map_err(|e| Fail::new("bad_answer").with("detail", e))
     }
     pub fn can_upgrade(&self) -> bool {
-        let help = self.call(|c| drop(c.arg("--help")), SHORT).unwrap_or_default();
+        let help = self.call(|c| c.arg("--help"), SHORT).unwrap_or_default();
         help.lines().any(|l| l.split_whitespace().next() == Some("upgrade"))
     }
     pub fn upgrade(&self, project: &Path) -> Result<()> {
-        self.call(|c| drop(c.current_dir(project).arg("--game").arg(project).arg("upgrade")), LONG).map(drop)
+        self.call(|c| c.current_dir(project).arg("--game").arg(project).arg("upgrade"), LONG).map(drop)
     }
     pub fn edit(&self, project: &Path, log: &Path) -> Result<Child> {
         let folder = log.parent().unwrap_or(log);

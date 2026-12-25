@@ -23,6 +23,7 @@ pub struct Page {
 }
 
 impl Http {
+    #[expect(deprecated, reason = "ring builds without other tools")]
     pub fn new(server: Option<String>) -> Self {
         let tls = TlsConfig::builder()
             .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))

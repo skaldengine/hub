@@ -78,7 +78,7 @@ pub fn installed(hub: &Hub) -> Vec<Installed> {
     let folders = fs::read_dir(hub.versions()).into_iter().flatten().flatten().map(|f| f.path());
     let mut all: Vec<Installed> = folders.filter_map(|f| read(&f)).collect();
     let order = |v: &Installed| (!v.nightly, Version::parse(&v.id).ok());
-    all.sort_by(|a, b| order(b).cmp(&order(a)));
+    all.sort_by_key(|v| std::cmp::Reverse(order(v)));
     all
 }
 

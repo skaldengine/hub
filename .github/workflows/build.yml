@@ -47,10 +47,11 @@ jobs:
       - name: Style
         if: matrix.system == 'linux'
         run: cargo fmt --all --check && python3 scripts/check.py
-      - name: Lints
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Tests
         run: cargo test --workspace --locked --no-fail-fast
+      - name: Lints
+        if: always()
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Programs
         run: cargo build --release --workspace --locked
       - name: Package
