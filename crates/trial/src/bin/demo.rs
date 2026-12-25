@@ -56,7 +56,11 @@ fn main() {
     demo.take(&full, "trouble", &["--page", "projects", "--also", "install 0.2.0"]);
     demo.take(&full, "trouble-small", &["--page", "projects", "--also", "install 0.2.0", "--size", "820x560"]);
     full.server.url = "http://127.0.0.1:9".into();
-    demo.take(&full, "offline", &["--page", "versions", "--also", "list --refresh"]);
+    let file = full.hub.cache().join("releases.json");
+    let mut kept: serde_json::Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+    kept["asked"] = 1.into();
+    fs::write(&file, kept.to_string()).unwrap();
+    demo.take(&full, "offline", &["--page", "versions"]);
 }
 
 fn stage(dir: &Path) -> Stage {

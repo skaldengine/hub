@@ -228,6 +228,20 @@ fn without_a_network_the_window_says_so_and_goes_on() {
 }
 
 #[test]
+fn a_list_that_may_be_old_says_so() {
+    let s = Stage::with("old-list", &["v0.2.1"]);
+    let mut h = open(&s, vec2(1080.0, 720.0));
+    h.state_mut().go(Page::Versions);
+    settle(&mut h);
+    assert!(h.query_by_label_contains("GitHub cannot be reached").is_none());
+    s.server.trick(skald_hub_trial::stage::RELEASES, Trick::Status(500), 99);
+    h.key_press(Key::F5);
+    settle(&mut h);
+    h.get_by_label_contains("GitHub cannot be reached");
+    h.get_by_label("Skald 0.2.1");
+}
+
+#[test]
 fn every_text_that_the_code_asks_for_exists() {
     let mut files = vec![std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src")];
     files.push(files[0].join("../../core/src"));
