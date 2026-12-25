@@ -91,6 +91,7 @@ impl Window {
                     r.look(known);
                 }
                 self.data.report = Some(Ok(*r));
+                self.suggest();
             }
             Answer::Update(u) => self.updated(ctx, command, *u),
             Answer::Settings(_) => {

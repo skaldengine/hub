@@ -9,6 +9,7 @@ pub struct Form {
     pub folder: Option<PathBuf>,
     pub version: Option<String>,
     pub fresh: bool,
+    pub chosen: bool,
 }
 
 pub enum Plan {
@@ -43,17 +44,19 @@ impl Window {
         let first = self.say.t("new.start_name");
         let names = std::iter::once(first.to_string()).chain((2..100).map(|n| format!("{first} {n}")));
         let free = names.into_iter().find(|n| !folder.join(slug(n)).exists());
+        let folder = self.form.folder.take();
+        self.form = Form { name: free.unwrap_or_default(), folder, fresh: true, ..Form::default() };
+        self.suggest();
+    }
+    pub(crate) fn suggest(&mut self) {
+        if self.form.chosen {
+            return;
+        }
         let ids: Vec<String> = self.data.versions.installed.iter().map(|v| v.id.clone()).collect();
         let solid = ids.iter().find(|id| self.able(id).solid);
         let version = solid.or_else(|| ids.iter().find(|id| self.able(id).flat)).or(ids.first()).cloned();
         let kind = if solid.is_none() && !ids.is_empty() { "platformer2d" } else { "thirdperson" };
-        self.form = Form {
-            name: free.unwrap_or_default(),
-            kind: kind.into(),
-            folder: self.form.folder.take(),
-            version,
-            fresh: true,
-        };
+        (self.form.version, self.form.kind) = (version, kind.into());
     }
     pub(crate) fn plan(&self) -> Plan {
         let name = slug(&self.form.name);

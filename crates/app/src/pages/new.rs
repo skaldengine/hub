@@ -70,8 +70,7 @@ fn group(w: &mut Window, ui: &mut Ui, title: &str, kinds: &[Kind], runs: bool) {
     ui.horizontal(|ui| {
         ui.label(RichText::new(w.say.t(title)).font(theme::bold(14.5)).color(theme::bright()));
         if !runs {
-            let version = w.form.version.clone().unwrap_or_default();
-            widgets::badge(ui, &w.say.f("new.not_here", &[("version", &version)]), theme::warn());
+            widgets::badge(ui, w.say.t("new.not_here"), theme::warn());
         }
     });
     ui.add_space(4.0);
@@ -89,6 +88,7 @@ fn group(w: &mut Window, ui: &mut Ui, title: &str, kinds: &[Kind], runs: bool) {
                 let tile = Tile { title: &title, about: &about, picture, icon: icons::GAME_CONTROLLER, on };
                 if widgets::tile(ui, wide, &tile).clicked() {
                     w.form.kind = k.name.clone();
+                    w.form.chosen = true;
                 }
             }
         });
@@ -143,6 +143,7 @@ fn form(w: &mut Window, ui: &mut Ui, kinds: &[Kind]) {
                 ui.selectable_value(&mut chosen, v.id.clone(), format!("Skald {}", v.id));
             }
         });
+        w.form.chosen |= w.form.version.as_ref() != Some(&chosen);
         w.form.version = Some(chosen);
     }
     let able = w.able(w.form.version.as_deref().unwrap_or_default());

@@ -54,7 +54,11 @@ fn report(w: &mut Window, ui: &mut Ui, r: &Report) {
                     ui.add_space(4.0);
                     ui.add(Label::new(RichText::new(place).color(theme::text())).wrap());
                 }
-                ui.horizontal_wrapped(|ui| helps(w, ui, r));
+                let install = r.flat.to_install().or(r.solid.to_install()).is_some();
+                if install || r.driver_page.is_some() || r.verdict.needs_driver() {
+                    ui.add_space(4.0);
+                    ui.horizontal_wrapped(|ui| helps(w, ui, r));
+                }
             });
         });
     });

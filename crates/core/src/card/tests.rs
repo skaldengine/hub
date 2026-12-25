@@ -159,7 +159,7 @@ fn the_copied_details_have_no_empty_line_and_say_what_is_missing() {
 #[test]
 fn every_answer_has_its_words() {
     let with = |installed| Runs::With { version: "0.3.0".into(), installed };
-    let all = [Runs::Yes, with(true), with(false), from("0.3.0"), Runs::Soon, Runs::Driver, Runs::Never];
+    let all = [Runs::Yes, with(true), with(false), from("0.3.0"), Runs::Soon, Runs::Never, Runs::Driver];
     let mut r = laptop();
     for lang in [Lang::En, Lang::De] {
         for runs in &all {
@@ -167,12 +167,12 @@ fn every_answer_has_its_words() {
         }
         for (verdict, runs) in [
             (Verdict::Solid, &all[..2]),
-            (Verdict::Flat, &all[2..]),
+            (Verdict::Flat, &all[2..6]),
             (Verdict::Later, &all[2..5]),
-            (Verdict::OldDriver, &all[5..6]),
-            (Verdict::TooOld, &all[6..]),
-            (Verdict::NoVulkan, &all[5..6]),
-            (Verdict::Software, &all[5..6]),
+            (Verdict::OldDriver, &all[6..]),
+            (Verdict::TooOld, &all[5..6]),
+            (Verdict::NoVulkan, &all[6..]),
+            (Verdict::Software, &all[6..]),
         ] {
             for lead in runs {
                 (r.verdict, r.flat, r.solid) = (verdict, lead.clone(), lead.clone());

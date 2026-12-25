@@ -5,7 +5,7 @@ use egui_kittest::kittest::Queryable;
 use help::{click, open, settle, with};
 use skald_hub_app::{Dialog, Page};
 use skald_hub_core::{
-    Hub, projects,
+    Command, Hub, projects,
     settings::{self, Appearance},
     versions,
 };
@@ -104,9 +104,12 @@ fn a_weak_laptop_installs_creates_and_hears_what_helps() {
     h.state_mut().go(Page::Versions);
     settle(&mut h);
     h.get_by_label("does not run on this PC");
+    h.state_mut().data.report = None;
     h.state_mut().go(Page::New);
+    assert_eq!(h.state().form.kind, "thirdperson");
+    h.state_mut().start(&egui::Context::default(), Command::Doctor);
     settle(&mut h);
-    assert_eq!(h.query_all_by_label("Does not run on this PC with Skald 0.2.1").count(), 2);
+    assert_eq!(h.query_all_by_label("Does not run here").count(), 2);
     click(&mut h, "Create only");
     h.get_by_label("my-game is created");
     let made = projects::list(&s.hub).remove(0).path;
@@ -126,7 +129,7 @@ fn a_weak_laptop_installs_creates_and_hears_what_helps() {
     settle(&mut h);
     assert_eq!(h.state().form.version.as_deref(), Some("0.3.0"));
     h.get_by_label("Create and open");
-    assert_eq!(h.query_all_by_label("Does not run on this PC with Skald 0.3.0").count(), 1);
+    assert_eq!(h.query_all_by_label("Does not run here").count(), 1);
     h.state_mut().form.kind = "racing".into();
     settle(&mut h);
     h.get_by_label("Create only");
