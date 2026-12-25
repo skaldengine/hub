@@ -23,9 +23,9 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
         ui.add_space(10.0);
         ui.vertical(|ui| {
             ui.add_space(16.0);
-            let title = RichText::new(w.say.t("welcome.title")).font(theme::bold(30.0)).color(theme::BRIGHT);
+            let title = RichText::new(w.say.t("welcome.title")).font(theme::bold(30.0)).color(theme::bright());
             ui.label(title);
-            widgets::text(ui, w.say.t("welcome.about"), theme::WEAK);
+            widgets::text(ui, w.say.t("welcome.about"), theme::weak());
         });
     });
     ui.add_space(22.0);
@@ -52,14 +52,14 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
 }
 
 fn step(ui: &mut Ui, number: usize, state: Step, title: &str, about: &str, add: impl FnOnce(&mut Ui)) {
-    let fill = if state == Step::Now { theme::RAISED } else { theme::PANEL };
+    let fill = if state == Step::Now { theme::raised() } else { theme::panel() };
     widgets::card(ui, fill, |ui| {
         ui.horizontal_top(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
             let (back, ink) = match state {
-                Step::Done => (theme::GOOD.gamma_multiply(0.18), theme::GOOD),
-                Step::Now => (theme::ACCENT, theme::ON_ACCENT),
-                Step::Later => (theme::RAISED, theme::WEAK),
+                Step::Done => (theme::good().gamma_multiply(0.18), theme::good()),
+                Step::Now => (theme::accent(), theme::on_accent()),
+                Step::Later => (theme::raised(), theme::weak()),
             };
             ui.painter().circle(r.center(), 15.0, back, Stroke::new(0.0, Color32::TRANSPARENT));
             let sign = if state == Step::Done { icons::CHECK.to_string() } else { number.to_string() };
@@ -67,10 +67,10 @@ fn step(ui: &mut Ui, number: usize, state: Step, title: &str, about: &str, add: 
             ui.add_space(6.0);
             ui.vertical(|ui| {
                 ui.add_space(6.0);
-                let color = if state == Step::Later { theme::TEXT } else { theme::BRIGHT };
+                let color = if state == Step::Later { theme::text() } else { theme::bright() };
                 ui.label(RichText::new(title).font(theme::bold(16.0)).color(color));
                 if !about.is_empty() {
-                    ui.label(RichText::new(about).color(theme::WEAK));
+                    ui.label(RichText::new(about).color(theme::weak()));
                 }
                 if state == Step::Now {
                     ui.add_space(8.0);
@@ -93,14 +93,14 @@ fn get(w: &mut Window, ui: &mut Ui) {
     }
     let Some(new) = w.data.versions.newest().cloned() else {
         if !w.data.asked {
-            widgets::text(ui, w.say.t("welcome.search"), theme::WEAK);
+            widgets::text(ui, w.say.t("welcome.search"), theme::weak());
             widgets::bar(ui, None, 5.0);
         } else {
             let text = match &w.data.versions.fail {
                 Some(e) => e.say(w.say.0),
                 None => w.say.f("welcome.none", &[("system", &SYSTEM)]),
             };
-            widgets::text(ui, text, theme::WARN);
+            widgets::text(ui, text, theme::warn());
             if widgets::button(ui, Look::Plain, Some(icons::ARROW_CLOCKWISE), w.say.t("app.again")).clicked() {
                 w.data.asked = false;
                 w.look_again(ui.ctx());
@@ -120,7 +120,7 @@ fn get(w: &mut Window, ui: &mut Ui) {
         } else {
             w.say.size(size)
         };
-        widgets::text(ui, text, theme::WEAK);
+        widgets::text(ui, text, theme::weak());
     });
 }
 
@@ -128,21 +128,23 @@ fn computer(w: &mut Window, ui: &mut Ui) {
     let Some(Ok(r)) = w.data.report.clone().filter(|r| r.as_ref().is_ok_and(|r| r.verdict != Verdict::Solid)) else {
         return;
     };
-    let key = |what: &str| format!("pc.{}.{what}", r.verdict.key());
-    widgets::card(ui, theme::STRIPE, |ui| {
+    let word = |what: &str| r.word(w.say.0, what);
+    let (title, about) = (word("here"), word("short"));
+    widgets::card(ui, theme::stripe(), |ui| {
         ui.horizontal_top(|ui| {
             let (sign, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
             let color = crate::side::verdict_color(r.verdict);
             let font = theme::solid(26.0);
-            ui.painter().text(sign.center(), Align2::CENTER_CENTER, icons::WARNING_CIRCLE, font, color);
+            let sign_of = if r.verdict.needs_driver() { icons::WARNING_CIRCLE } else { icons::INFO };
+            ui.painter().text(sign.center(), Align2::CENTER_CENTER, sign_of, font, color);
             ui.add_space(6.0);
             ui.vertical(|ui| {
                 ui.add_space(6.0);
-                ui.label(RichText::new(w.say.t(&key("here"))).font(theme::bold(16.0)).color(color));
-                ui.label(RichText::new(w.say.t(&key("short"))).color(theme::TEXT));
+                ui.label(RichText::new(title).font(theme::bold(16.0)).color(color));
+                ui.label(RichText::new(about).color(theme::text()));
                 ui.add_space(4.0);
                 ui.horizontal_wrapped(|ui| {
-                    super::pc::drivers(w, ui, &r);
+                    super::pc::helps(w, ui, &r);
                     if widgets::link(ui, w.say.t("pc.more")).clicked() {
                         w.go(Page::Pc);
                     }
@@ -160,7 +162,7 @@ fn fine(w: &mut Window, ui: &mut Ui) {
     ui.add_space(8.0);
     ui.horizontal(|ui| {
         let (dot, _) = ui.allocate_exact_size(vec2(50.0, 24.0), Sense::hover());
-        ui.painter().circle_filled(dot.center() + vec2(8.0, 0.0), 4.0, theme::GOOD);
+        ui.painter().circle_filled(dot.center() + vec2(8.0, 0.0), 4.0, theme::good());
         if widgets::link(ui, w.say.t("pc.good")).clicked() {
             w.go(Page::Pc);
         }

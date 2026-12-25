@@ -1,21 +1,8 @@
-use super::Card;
+use super::{Card, features::Have};
 use ash::{Entry, Instance, ext, khr, vk};
 use std::{error::Error, ffi::CStr};
 
-type Lacks = Vec<String>;
-
-const FOR_3D: [&CStr; 4] = [
-    ext::mesh_shader::NAME,
-    khr::ray_query::NAME,
-    khr::acceleration_structure::NAME,
-    khr::deferred_host_operations::NAME,
-];
-
-macro_rules! lacks {
-    ($out:ident, $have:ident: $($name:ident),* $(,)?) => {
-        $(if $have.$name == vk::FALSE { $out.push(stringify!($name).to_string()); })*
-    };
-}
+pub use super::features::knows;
 
 pub fn cards() -> Result<Vec<Card>, Box<dyn Error>> {
     // SAFETY: the library is the Vulkan loader of the system, and the instance lives until every card has answered
@@ -33,12 +20,9 @@ pub fn cards() -> Result<Vec<Card>, Box<dyn Error>> {
 
 unsafe fn card(instance: &Instance, phys: vk::PhysicalDevice, newest: u32) -> Card {
     let p = unsafe { instance.get_physical_device_properties(phys) };
-    let have = unsafe { instance.enumerate_device_extension_properties(phys) }.unwrap_or_default();
-    let new = newest >= vk::API_VERSION_1_3 && p.api_version >= vk::API_VERSION_1_3;
-    let old = || vec!["Vulkan 1.3".to_string()];
-    let missing_for_2d = if new { unsafe { flat(instance, phys) } } else { old() };
-    let missing = if new { unsafe { solid(instance, phys, &have, &missing_for_2d) } } else { old() };
     let v = p.api_version;
+    let new = newest.min(v) >= vk::API_VERSION_1_3;
+    let version = version(p.vendor_id, p.driver_version, cfg!(windows));
     Card {
         name: text(p.device_name_as_c_str().ok()),
         used: false,
@@ -50,11 +34,11 @@ unsafe fn card(instance: &Instance, phys: vk::PhysicalDevice, newest: u32) -> Ca
         }
         .into(),
         vendor: format!("{:#06x}", p.vendor_id),
-        driver: if new { unsafe { driver(instance, phys) } } else { String::new() },
+        driver: if new { unsafe { driver(instance, phys, &version) } } else { version },
         vulkan: format!("{}.{}.{}", vk::api_version_major(v), vk::api_version_minor(v), vk::api_version_patch(v)),
         memory_mb: unsafe { memory(instance, phys) } >> 20,
-        missing,
-        missing_for_2d,
+        can: unsafe { can(instance, phys, newest.min(v), new) },
+        ..Card::default()
     }
 }
 
@@ -62,12 +46,25 @@ fn text(t: Option<&CStr>) -> String {
     t.map(|t| t.to_string_lossy().trim().to_string()).unwrap_or_default()
 }
 
-unsafe fn driver(instance: &Instance, phys: vk::PhysicalDevice) -> String {
+unsafe fn driver(instance: &Instance, phys: vk::PhysicalDevice, version: &str) -> String {
     let mut driver = vk::PhysicalDeviceDriverProperties::default();
     let mut all = vk::PhysicalDeviceProperties2::default().push_next(&mut driver);
     unsafe { instance.get_physical_device_properties2(phys, &mut all) };
-    let words = [text(driver.driver_name_as_c_str().ok()), text(driver.driver_info_as_c_str().ok())];
-    words.join(" ").trim().to_string()
+    let info = text(driver.driver_info_as_c_str().ok());
+    let info = if has_number(&info) { &info } else { version };
+    format!("{} {info}", text(driver.driver_name_as_c_str().ok())).trim().to_string()
+}
+
+pub fn has_number(text: &str) -> bool {
+    text.contains(|c: char| c.is_ascii_digit())
+}
+
+fn version(vendor: u32, v: u32, windows: bool) -> String {
+    match vendor {
+        0x10de => format!("{}.{:02}", v >> 22, (v >> 14) & 0xff),
+        0x8086 if windows => format!("{}.{}", v >> 14, v & 0x3fff),
+        _ => format!("{}.{}.{}", v >> 22, (v >> 12) & 0x3ff, v & 0xfff),
+    }
 }
 
 unsafe fn memory(instance: &Instance, phys: vk::PhysicalDevice) -> u64 {
@@ -76,62 +73,43 @@ unsafe fn memory(instance: &Instance, phys: vk::PhysicalDevice) -> u64 {
     own.map(|h| h.size).max().unwrap_or(0)
 }
 
-unsafe fn flat(instance: &Instance, phys: vk::PhysicalDevice) -> Lacks {
-    let (mut v11, mut v12, mut v13) = Default::default();
-    let mut all = vk::PhysicalDeviceFeatures2::default().push_next(&mut v11).push_next(&mut v12).push_next(&mut v13);
-    unsafe { instance.get_physical_device_features2(phys, &mut all) };
-    let core = all.features;
-    let (v11, v12, v13): (
-        vk::PhysicalDeviceVulkan11Features,
-        vk::PhysicalDeviceVulkan12Features,
-        vk::PhysicalDeviceVulkan13Features,
-    ) = (v11, v12, v13);
-    let mut out = vec![];
-    lacks!(out, core: shader_storage_image_read_without_format, shader_storage_image_write_without_format,
-        sampler_anisotropy, independent_blend, texture_compression_bc, shader_sampled_image_array_dynamic_indexing,
-        shader_storage_image_array_dynamic_indexing, shader_int64);
-    lacks!(out, v11: shader_draw_parameters);
-    lacks!(out, v12: buffer_device_address, descriptor_indexing, runtime_descriptor_array,
-        descriptor_binding_partially_bound, descriptor_binding_sampled_image_update_after_bind,
-        descriptor_binding_storage_image_update_after_bind, descriptor_binding_update_unused_while_pending,
-        shader_sampled_image_array_non_uniform_indexing, scalar_block_layout, timeline_semaphore, host_query_reset);
-    lacks!(out, v13: dynamic_rendering, synchronization2, maintenance4, shader_demote_to_helper_invocation,
-        subgroup_size_control);
-    out
+unsafe fn can(instance: &Instance, phys: vk::PhysicalDevice, api: u32, new: bool) -> Vec<String> {
+    let found = unsafe { instance.enumerate_device_extension_properties(phys) }.unwrap_or_default();
+    let has = |n: &CStr| found.iter().any(|h| h.extension_name_as_c_str() == Ok(n));
+    let mut have = Have::default();
+    if new {
+        let mut all = vk::PhysicalDeviceFeatures2::default()
+            .push_next(&mut have.v11)
+            .push_next(&mut have.v12)
+            .push_next(&mut have.v13);
+        if has(ext::mesh_shader::NAME) {
+            all = all.push_next(&mut have.mesh);
+        }
+        if has(khr::acceleration_structure::NAME) {
+            all = all.push_next(&mut have.tree);
+        }
+        if has(khr::ray_query::NAME) {
+            all = all.push_next(&mut have.rays);
+        }
+        unsafe { instance.get_physical_device_features2(phys, &mut all) };
+        have.core = all.features;
+    } else {
+        have.core = unsafe { instance.get_physical_device_features(phys) };
+    }
+    let levels = (0..=vk::api_version_minor(api)).map(|n| format!("Vulkan 1.{n}"));
+    let extensions = found.iter().map(|e| text(e.extension_name_as_c_str().ok()));
+    levels.chain(extensions).chain(have.names()).collect()
 }
 
-unsafe fn solid(
-    instance: &Instance,
-    phys: vk::PhysicalDevice,
-    have: &[vk::ExtensionProperties],
-    flat: &[String],
-) -> Lacks {
-    let has = |n: &CStr| have.iter().any(|h| h.extension_name_as_c_str() == Ok(n));
-    let without: Lacks = FOR_3D.iter().filter(|n| !has(n)).map(|n| n.to_string_lossy().into_owned()).collect();
-    if !without.is_empty() {
-        return without;
+#[cfg(test)]
+mod tests {
+    use super::version;
+
+    #[test]
+    fn every_maker_counts_its_drivers_differently() {
+        assert_eq!(version(0x8086, (101 << 14) | 2145, true), "101.2145");
+        assert_eq!(version(0x10de, (552 << 22) | (4 << 14), true), "552.04");
+        assert_eq!(version(0x1002, (2 << 22) | 279, true), "2.0.279");
+        assert_eq!(version(0x8086, (24 << 22) | (1 << 12) | 3, false), "24.1.3");
     }
-    let (mut v11, mut v12) = Default::default();
-    let mut mesh = vk::PhysicalDeviceMeshShaderFeaturesEXT::default();
-    let mut tree = vk::PhysicalDeviceAccelerationStructureFeaturesKHR::default();
-    let mut rays = vk::PhysicalDeviceRayQueryFeaturesKHR::default();
-    let mut all = vk::PhysicalDeviceFeatures2::default()
-        .push_next(&mut v11)
-        .push_next(&mut v12)
-        .push_next(&mut mesh)
-        .push_next(&mut tree)
-        .push_next(&mut rays);
-    unsafe { instance.get_physical_device_features2(phys, &mut all) };
-    let core = all.features;
-    let (v11, v12): (vk::PhysicalDeviceVulkan11Features, vk::PhysicalDeviceVulkan12Features) = (v11, v12);
-    let mut out = flat.to_vec();
-    lacks!(out, core: shader_int16, multi_draw_indirect, geometry_shader);
-    lacks!(out, v11: storage_buffer16_bit_access);
-    lacks!(out, v12: shader_storage_image_array_non_uniform_indexing, draw_indirect_count,
-        storage_buffer8_bit_access, shader_int8, shader_float16, vulkan_memory_model,
-        vulkan_memory_model_device_scope, sampler_filter_minmax);
-    lacks!(out, mesh: mesh_shader, task_shader);
-    lacks!(out, tree: acceleration_structure, descriptor_binding_acceleration_structure_update_after_bind);
-    lacks!(out, rays: ray_query);
-    out
 }

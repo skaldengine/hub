@@ -11,7 +11,7 @@ pub enum Look {
 
 pub fn ring(ui: &Ui, resp: &Response, r: Rect, round: f32) {
     if resp.has_focus() {
-        let line = Stroke::new(1.5, theme::BRIGHT);
+        let line = Stroke::new(1.5, theme::bright());
         ui.painter().rect_stroke(r.expand(2.5), round + 2.5, line, StrokeKind::Outside);
         resp.scroll_to_me(None);
     }
@@ -31,18 +31,19 @@ fn colors(ui: &Ui, look: Look, resp: &Response) -> (Color32, Color32, Color32) {
     };
     match look {
         Look::Main => {
-            let light = Color32::from_rgb(0xff, 0xc5, 0x80);
-            (step(theme::ACCENT, light, theme::ACCENT_DIM), Color32::TRANSPARENT, theme::ON_ACCENT)
+            let fill = step(theme::accent(), theme::accent_hover(), theme::accent_dim());
+            (fill, Color32::TRANSPARENT, theme::on_accent())
         }
         Look::Plain => {
-            let line = if hover { theme::EDGE } else { theme::LINE };
-            (step(theme::RAISED, theme::HOVER, theme::PRESSED), line, step(theme::TEXT, theme::BRIGHT, theme::BRIGHT))
+            let line = if hover { theme::edge() } else { theme::line() };
+            let ink = step(theme::text(), theme::bright(), theme::bright());
+            (step(theme::raised(), theme::hover(), theme::pressed()), line, ink)
         }
         Look::Quiet => {
-            let fill = step(Color32::TRANSPARENT, theme::HOVER, theme::PRESSED);
-            (fill, Color32::TRANSPARENT, step(theme::WEAK, theme::BRIGHT, theme::BRIGHT))
+            let fill = step(Color32::TRANSPARENT, theme::hover(), theme::pressed());
+            (fill, Color32::TRANSPARENT, step(theme::weak(), theme::bright(), theme::bright()))
         }
-        Look::Bad => (step(theme::BAD, Color32::from_rgb(0xff, 0x8b, 0x84), theme::BAD), theme::BAD, theme::ON_ACCENT),
+        Look::Bad => (step(theme::bad(), theme::bad_hover(), theme::bad()), theme::bad(), theme::on_bad()),
     }
 }
 
@@ -103,29 +104,29 @@ pub fn link(ui: &mut Ui, text: &str) -> Response {
     let words = ui.painter().layout_no_wrap(text.into(), theme::body(13.5), Color32::PLACEHOLDER);
     let (r, resp) = ui.allocate_exact_size(words.size() + vec2(0.0, 6.0), Sense::click());
     resp.widget_info(|| WidgetInfo::labeled(Role::Link, ui.is_enabled(), text));
-    let ink = if resp.hovered() { theme::BRIGHT } else { theme::LINK };
+    let ink = if resp.hovered() { theme::bright() } else { theme::link() };
     ui.painter().galley(r.min + vec2(0.0, 3.0), words, ink);
     ring(ui, &resp, r, 3.0);
     resp.on_hover_cursor(CursorIcon::PointingHand)
 }
 
-pub fn nav(ui: &mut Ui, icon: &str, text: &str, on: bool, tip: &str, dot: Option<Color32>) -> Response {
+pub fn nav(ui: &mut Ui, icon: &str, text: &str, on: bool, dot: Option<Color32>) -> Response {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 38.0), Sense::click());
     resp.widget_info(|| WidgetInfo::selected(Role::Tab, true, on, text));
     if ui.is_rect_visible(r) {
         let fill = match (on, resp.hovered()) {
-            (true, _) => theme::RAISED,
-            (_, true) => theme::STRIPE,
+            (true, _) => theme::raised(),
+            (_, true) => theme::stripe(),
             _ => Color32::TRANSPARENT,
         };
         ui.painter().rect_filled(r, 6.0, fill);
         if on {
             let bar = Rect::from_min_size(r.min + vec2(0.0, 10.0), vec2(3.0, 18.0));
-            ui.painter().rect_filled(bar, 1.5, theme::ACCENT);
+            ui.painter().rect_filled(bar, 1.5, theme::accent());
         }
-        let ink = if on || resp.hovered() { theme::BRIGHT } else { theme::TEXT };
+        let ink = if on || resp.hovered() { theme::bright() } else { theme::text() };
         let sign = if on { theme::solid(18.0) } else { theme::body(18.0) };
-        let shine = if on { theme::ACCENT } else { theme::WEAK };
+        let shine = if on { theme::accent_ink() } else { theme::weak() };
         let middle = egui::Align2::LEFT_CENTER;
         ui.painter().text(r.left_center() + vec2(14.0, 0.0), middle, icon, sign, shine);
         ui.painter().text(r.left_center() + vec2(42.0, 0.0), middle, text, theme::body(14.0), ink);
@@ -134,6 +135,5 @@ pub fn nav(ui: &mut Ui, icon: &str, text: &str, on: bool, tip: &str, dot: Option
         }
         ring(ui, &resp, r.shrink(3.0), 4.0);
     }
-    let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
-    if tip.is_empty() { resp } else { resp.on_hover_text(tip) }
+    resp.on_hover_cursor(CursorIcon::PointingHand)
 }

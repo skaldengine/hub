@@ -31,10 +31,11 @@ fn an_agent_can_do_everything_without_a_window() {
     assert_eq!(good(&["open", "mygame"])["opened"]["title"], "mygame");
     assert_eq!(good(&["use", "mygame", "0.2.1"])["changed"]["before"], "0.2.0");
     assert_eq!(good(&["backup", "mygame"])["backup"]["files"], 3);
-    assert_eq!(good(&["doctor"])["verdict"], "3d");
-    assert!(good(&["learn"])["learn"].as_array().unwrap().len() > 5);
+    assert_eq!(good(&["doctor"])["3d"]["runs"], "yes");
     assert_eq!(good(&["update", "--check"])["current"], skald_hub_core::VERSION);
     assert_eq!(good(&["settings", "--language", "de"])["language"], "de");
+    let both = good(&["settings", "--appearance", "light"]);
+    assert_eq!((&both["appearance"], &both["language"]), (&"light".into(), &"de".into()));
     assert_eq!(good(&["forget", "mygame"])["forgotten"]["path"], path);
     assert_eq!(good(&["remove", "0.2.0"])["removed"]["id"], "0.2.0");
 }

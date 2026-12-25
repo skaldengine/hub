@@ -35,6 +35,8 @@ pub struct Published {
     #[serde(default)]
     pub html_url: String,
     #[serde(default)]
+    pub body: Option<String>,
+    #[serde(default)]
     pub assets: Vec<Asset>,
 }
 
@@ -56,6 +58,8 @@ pub struct Release {
     pub nightly: bool,
     pub date: String,
     pub notes: String,
+    #[serde(skip)]
+    pub text: Option<String>,
     pub package: Option<Package>,
     pub downloaded: u64,
 }
@@ -121,6 +125,7 @@ pub fn read(hub: &Hub, system: &str, all: &[Published]) -> Vec<Release> {
             nightly,
             date: date.unwrap_or_default().chars().take(10).collect(),
             notes: r.html_url.clone(),
+            text: r.body.clone().filter(|b| !b.trim().is_empty()),
             downloaded: package.as_ref().map_or(0, |p| fetch::have(&archive(hub, p))),
             package,
         };
@@ -162,7 +167,7 @@ pub fn known(hub: &Hub, refresh: bool) -> Known {
 }
 
 fn ask(hub: &Hub, kept: &Kept) -> Result<Kept> {
-    let etag = kept.etag.as_deref().filter(|_| !kept.all.is_empty());
+    let etag = kept.etag.as_deref().filter(|_| kept.all.iter().any(|r| r.body.is_some()));
     let page = hub.http.text(&format!("{}/releases?per_page=100", hub.engine_api()), etag)?;
     let asked = files::now();
     match page.status {

@@ -15,6 +15,8 @@ To publish:
 3. Join the checksums: `cat out/*/SHA256SUMS-* > out/SHA256SUMS`.
 4. `gh release create v0.1.0 out/SHA256SUMS out/*/skald-hub-*`.
 
+If a new version of Skald needs less or more from a graphics card, add an entry to `needs.toml` on `main`. No release of the Hub is needed for that.
+
 The Hub finds its own updates by these names, so they have to stay:
 
 | | |
@@ -23,7 +25,7 @@ The Hub finds its own updates by these names, so they have to stay:
 | Linux | `skald-hub-<version>-linux-x86_64.tar.gz` |
 | Checksums | `SHA256SUMS` |
 
-In Windows the Hub starts the new setup file with `/SILENT /STARTHUB`, which closes the old window, replaces the programs and opens the new one. In Linux it replaces both programs in their folder.
+In Windows the Hub starts the new setup file with `/SILENT /STARTHUB`, which closes the old window, replaces the programs and opens the new one. In Linux it replaces both programs in their folder. `scripts/try_update.ps1` and `scripts/try_update.sh` prove it in every run: they install the package, offer a next version from a small server, first with a wrong checksum and then with the right one, and compare the programs.
 
 To try the Hub with the engine that is really published, start the workflow *Build* by hand and tick *Also try the released engine*.
 

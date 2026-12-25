@@ -40,7 +40,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -yq xvfb libgl1-mesa-dri libegl1 mesa-vulkan-drivers libxkbcommon-x11-0 \
-            libxcursor1 libxi6 libxrandr2
+            libxcursor1 libxi6 libxrandr2 openbox xdotool
           mkdir -p "$RUNNER_TEMP/small"
           sudo mount -t tmpfs -o size=40m,mode=1777 tmpfs "$RUNNER_TEMP/small"
           echo "SKALD_HUB_SMALL_DISK=$RUNNER_TEMP/small" >>"$GITHUB_ENV"
@@ -62,9 +62,19 @@ jobs:
         if: ${{ !cancelled() && matrix.system == 'windows' }}
         shell: pwsh
         run: ./scripts/try_setup.ps1
+      - name: The Hub updates itself, Windows
+        if: ${{ !cancelled() && matrix.system == 'windows' }}
+        shell: pwsh
+        run: ./scripts/try_update.ps1
       - name: Archive and install.sh
         if: ${{ !cancelled() && matrix.system == 'linux' }}
         run: sh scripts/try_archive.sh
+      - name: The Hub updates itself, Linux
+        if: ${{ !cancelled() && matrix.system == 'linux' }}
+        run: sh scripts/try_update.sh
+      - name: The window moves and grows with its own bar
+        if: ${{ !cancelled() && matrix.system == 'linux' }}
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" sh scripts/try_bar.sh
       - name: Pictures of every page
         if: ${{ !cancelled() && matrix.system == 'linux' }}
         run: xvfb-run -a -s "-screen 0 1600x1000x24" target/release/demo target/release/skald-hub-app out/pictures

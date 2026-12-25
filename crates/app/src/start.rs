@@ -1,12 +1,16 @@
 use crate::{
-    Page, Window,
+    Page, Window, bar,
     shot::Shot,
     theme::{self, logo},
 };
 use clap::Parser;
 use eframe::{NativeOptions, Renderer};
 use egui::ViewportBuilder;
-use skald_hub_core::{Command, Hub, Lang, card, settings, text};
+use skald_hub_core::{
+    Command, Hub, Lang, card,
+    settings::{self, Appearance},
+    text,
+};
 use std::{
     panic::{AssertUnwindSafe, catch_unwind},
     path::PathBuf,
@@ -23,6 +27,8 @@ struct Args {
     page: Option<Page>,
     #[arg(long, hide = true)]
     lang: Option<Lang>,
+    #[arg(long, hide = true)]
+    look: Option<Appearance>,
     #[arg(long, hide = true, value_parser = size)]
     size: Option<[f32; 2]>,
     #[arg(long, hide = true)]
@@ -75,16 +81,22 @@ fn say(words: &str) -> ExitCode {
 }
 
 fn run(args: Args, hub: Hub) -> eframe::Result {
+    let own_bar = args.shot.is_some() || bar::may_be_own();
     let view = ViewportBuilder::default()
         .with_title("Skald Hub")
         .with_app_id("skald-hub")
         .with_icon(logo::window_icon())
         .with_inner_size(args.size.unwrap_or([1080.0, 720.0]))
-        .with_min_inner_size([820.0, 560.0]);
+        .with_min_inner_size([820.0, 560.0])
+        .with_decorations(cfg!(windows) || !own_bar);
     let options = NativeOptions { viewport: view, renderer: Renderer::Glow, centered: true, ..Default::default() };
     let make = move |c: &eframe::CreationContext| -> Result<Box<dyn eframe::App>, _> {
         theme::apply(&c.egui_ctx);
         let mut window = Window::new(hub);
+        (window.own_bar, window.look) = (own_bar, args.look);
+        if own_bar {
+            bar::install(c);
+        }
         if let Some(lang) = args.lang {
             window.speak(lang);
         }

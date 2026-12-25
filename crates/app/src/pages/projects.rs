@@ -42,7 +42,7 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
     };
     let shown: Vec<&Project> = all.iter().filter(fits).collect();
     if shown.is_empty() {
-        widgets::text(ui, w.say.f("projects.none_found", &[("text", &w.search.trim())]), theme::WEAK);
+        widgets::text(ui, w.say.f("projects.none_found", &[("text", &w.search.trim())]), theme::weak());
     }
     for p in shown {
         one(w, ui, p);
@@ -55,8 +55,8 @@ fn nothing_installed(w: &mut Window, ui: &mut Ui) {
     }
     let running = w.work.find(|c| matches!(c, Command::Install { .. })).map(|t| t.job.clone());
     let newest = w.data.versions.newest().map(|r| r.id.clone());
-    widgets::card(ui, theme::RAISED, |ui| {
-        widgets::text(ui, w.say.t("projects.no_version"), theme::BRIGHT);
+    widgets::card(ui, theme::raised(), |ui| {
+        widgets::text(ui, w.say.t("projects.no_version"), theme::bright());
         ui.add_space(4.0);
         if let Some(job) = running {
             if widgets::progress(ui, w.say, &job) {
@@ -123,10 +123,10 @@ fn one(w: &mut Window, ui: &mut Ui, p: &Project) {
         });
         if opening {
             ui.spinner();
-            widgets::text(ui, say.t("projects.opening"), theme::WEAK);
+            widgets::text(ui, say.t("projects.opening"), theme::weak());
         } else if let Some(job) = &installing {
             let part = job.look().share().map(|s| format!(" · {} %", (s * 100.0) as u32)).unwrap_or_default();
-            widgets::text(ui, format!("{}{part}", say.t(job.look().stage.key())), theme::ACCENT);
+            widgets::text(ui, format!("{}{part}", say.t(job.look().stage.key())), theme::accent_ink());
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
         } else if !p.here {
             if widgets::button(ui, Look::Plain, None, say.t("projects.forget")).clicked() {

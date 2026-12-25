@@ -48,6 +48,9 @@ impl Versions {
     pub fn newest(&self) -> Option<&Release> {
         self.available.iter().find(|r| r.package.is_some())
     }
+    pub fn release(&self, id: &str) -> Option<&Release> {
+        self.available.iter().chain(&self.nightly).find(|r| r.id == id)
+    }
 }
 
 pub fn program(folder: &Path) -> PathBuf {

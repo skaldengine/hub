@@ -67,7 +67,8 @@ pub fn news(w: &mut Window, ctx: &Context) {
 fn draw(w: &mut Window, ui: &mut Ui, good: bool) {
     let (mut close, mut act) = (None, None);
     for (i, n) in w.notices.0.iter().enumerate().filter(|(_, n)| n.good == good) {
-        let (sign, color) = if good { (icons::CHECK_CIRCLE, theme::GOOD) } else { (icons::WARNING_CIRCLE, theme::BAD) };
+        let (sign, color) =
+            if good { (icons::CHECK_CIRCLE, theme::good()) } else { (icons::WARNING_CIRCLE, theme::bad()) };
         widgets::note(ui, sign, color, |ui| {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if widgets::icon_button(ui, icons::X, w.say.t("app.close")).clicked() {
@@ -84,7 +85,7 @@ fn draw(w: &mut Window, ui: &mut Ui, good: bool) {
                     }
                 }
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                    ui.add(egui::Label::new(RichText::new(&n.text).color(theme::BRIGHT)).wrap().selectable(!n.good));
+                    ui.add(egui::Label::new(RichText::new(&n.text).color(theme::bright())).wrap().selectable(!n.good));
                 });
             });
         });

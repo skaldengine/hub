@@ -1,4 +1,4 @@
-use crate::{Window, pages::none_runs_solid};
+use crate::Window;
 use skald_hub_core::{Command, projects};
 use std::path::PathBuf;
 
@@ -43,14 +43,15 @@ impl Window {
         let first = self.say.t("new.start_name");
         let names = std::iter::once(first.to_string()).chain((2..100).map(|n| format!("{first} {n}")));
         let free = names.into_iter().find(|n| !folder.join(slug(n)).exists());
-        let newest = self.data.versions.installed.first().map(|v| v.id.clone());
-        let flat = none_runs_solid(&self.data);
-        let kind = if flat { "platformer2d" } else { "thirdperson" };
+        let ids: Vec<String> = self.data.versions.installed.iter().map(|v| v.id.clone()).collect();
+        let solid = ids.iter().find(|id| self.able(id).solid);
+        let version = solid.or_else(|| ids.iter().find(|id| self.able(id).flat)).or(ids.first()).cloned();
+        let kind = if solid.is_none() && !ids.is_empty() { "platformer2d" } else { "thirdperson" };
         self.form = Form {
             name: free.unwrap_or_default(),
             kind: kind.into(),
             folder: self.form.folder.take(),
-            version: newest,
+            version,
             fresh: true,
         };
     }
@@ -62,14 +63,14 @@ impl Window {
         let to = self.form_folder().join(&name);
         if to.exists() { Plan::Taken(to) } else { Plan::Good(name, to) }
     }
-    pub(crate) fn create(&mut self, ctx: &egui::Context) {
+    pub(crate) fn create(&mut self, ctx: &egui::Context, open: bool) {
         let busy = self.work.find(|c| matches!(c, Command::New { .. })).is_some();
         let (Plan::Good(name, _), Some(version), false) = (self.plan(), self.form.version.clone(), busy) else {
             return;
         };
         let folder = Some(self.form_folder());
         let kind = Some(self.form.kind.clone());
-        self.start(ctx, Command::New { name, kind, folder, version: Some(version), open: true });
+        self.start(ctx, Command::New { name, kind, folder, version: Some(version), open });
     }
 }
 

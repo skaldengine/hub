@@ -6,21 +6,36 @@ use crate::{
     widgets::{self, Look},
 };
 use egui::{Align, Layout, OpenUrl, RichText, Ui};
-use skald_hub_core::{Command, Lang, VERSION};
+use skald_hub_core::{Change, Command, Lang, VERSION, settings::Appearance};
 use std::path::Path;
 
 const SOURCE: &str = "https://github.com/skaldengine/hub";
+const GUIDE: &str = "https://skaldengine.github.io/skald/docs/getting-started.html";
 
 pub fn show(w: &mut Window, ui: &mut Ui) {
     widgets::head(ui, w.say.t("settings.title"), "", |_| {});
-    let change = |language, check_updates| Command::Settings { language, projects: None, check_updates };
-    widgets::card(ui, theme::STRIPE, |ui| {
+    widgets::card(ui, theme::stripe(), |ui| {
         line(ui, w.say.t("settings.language"), |ui| {
             for (lang, name) in [(Lang::De, "Deutsch"), (Lang::En, "English")] {
-                let look = if w.say.0 == lang { theme::ACCENT } else { theme::TEXT };
-                let words = RichText::new(name).color(look);
-                if ui.selectable_label(w.say.0 == lang, words).clicked() {
-                    w.start(ui.ctx(), change(Some(lang), None));
+                if choice(ui, w.say.0 == lang, name) {
+                    let new = Change { language: Some(lang), ..Change::default() };
+                    w.start(ui.ctx(), Command::Settings(new));
+                }
+            }
+        });
+        ui.separator();
+        line(ui, w.say.t("settings.appearance"), |ui| {
+            let now = w.data.settings.appearance;
+            for (look, key) in [
+                (Appearance::Dark, "settings.dark"),
+                (Appearance::Light, "settings.light"),
+                (Appearance::System, "settings.system"),
+            ] {
+                if choice(ui, now == look, w.say.t(key)) {
+                    w.look = None;
+                    w.data.settings.appearance = look;
+                    let new = Change { appearance: Some(look), ..Change::default() };
+                    w.start(ui.ctx(), Command::Settings(new));
                 }
             }
         });
@@ -44,29 +59,14 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
         widgets::marks(ui);
         let mut on = w.data.settings.check_updates;
         if ui.checkbox(&mut on, w.say.t("settings.updates")).changed() {
-            w.start(ui.ctx(), change(None, Some(on)));
+            let new = Change { check_updates: Some(on), ..Change::default() };
+            w.start(ui.ctx(), Command::Settings(new));
         }
         ui.add_space(4.0);
     });
 
-    widgets::heading(ui, w.say.t("settings.keys"));
-    widgets::card(ui, theme::STRIPE, |ui| {
-        let ctrl = w.say.t("app.ctrl");
-        for (keys, what) in [
-            (&*format!("{ctrl}+1 … 5"), "settings.keys_pages"),
-            (&*format!("{ctrl}+N"), "settings.keys_new"),
-            (&*format!("{ctrl}+O"), "settings.keys_add"),
-            ("F5", "settings.keys_refresh"),
-            ("Esc", "settings.keys_back"),
-            ("Tab", "settings.keys_move"),
-            ("Enter", "settings.keys_press"),
-        ] {
-            widgets::fact(ui, keys, w.say.t(what));
-        }
-    });
-
     widgets::heading(ui, w.say.t("settings.about"));
-    widgets::card(ui, theme::STRIPE, |ui| {
+    widgets::card(ui, theme::stripe(), |ui| {
         line(ui, &w.say.f("settings.version", &[("version", &VERSION)]), |ui| {
             if w.work.find(|c| *c == Command::Update { check: true }).is_some() {
                 ui.spinner();
@@ -76,18 +76,26 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
             }
         });
         ui.horizontal(|ui| {
-            widgets::text(ui, w.say.t("settings.licence"), theme::WEAK);
-            if widgets::link(ui, w.say.t("settings.source")).clicked() {
-                ui.ctx().open_url(OpenUrl::new_tab(SOURCE));
+            widgets::text(ui, w.say.t("settings.licence"), theme::weak());
+            for (key, url) in [("settings.guide", GUIDE), ("settings.source", SOURCE)] {
+                ui.add_space(6.0);
+                if widgets::link(ui, w.say.t(key)).clicked() {
+                    ui.ctx().open_url(OpenUrl::new_tab(url));
+                }
             }
         });
     });
 }
 
+fn choice(ui: &mut Ui, on: bool, words: &str) -> bool {
+    let ink = if on { theme::accent_ink() } else { theme::text() };
+    ui.selectable_label(on, RichText::new(words).color(ink)).clicked()
+}
+
 fn line(ui: &mut Ui, title: &str, right: impl FnOnce(&mut Ui)) {
     ui.horizontal(|ui| {
         ui.set_min_height(34.0);
-        widgets::text(ui, title, theme::BRIGHT);
+        widgets::text(ui, title, theme::bright());
         ui.with_layout(Layout::right_to_left(Align::Center), right);
     });
 }
@@ -98,8 +106,8 @@ fn place(w: &mut Window, ui: &mut Ui, title: &str, path: &Path, button: impl FnO
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             button(w, ui);
             ui.with_layout(Layout::top_down(Align::Min), |ui| {
-                widgets::text(ui, w.say.t(title), theme::BRIGHT);
-                widgets::line(ui, &path.display().to_string(), theme::WEAK);
+                widgets::text(ui, w.say.t(title), theme::bright());
+                widgets::line(ui, &path.display().to_string(), theme::weak());
             });
         });
     });

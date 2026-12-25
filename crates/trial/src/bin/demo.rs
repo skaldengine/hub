@@ -1,6 +1,16 @@
 use skald_hub_core::{projects, settings, versions};
+use skald_hub_trial::stage::{FOR_2D, FOR_3D, laptop};
 use skald_hub_trial::{Release, Stage, Trick};
-use std::{env, fs, path::Path, process::Command, time::Duration};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+    process::{Child, Command},
+    time::Duration,
+};
+
+const LOOKS: [(&str, &str, &str); 4] =
+    [("en", "dark", ""), ("de", "dark", ""), ("en", "light", "-light"), ("de", "light", "-light")];
+const SMALL: &str = "820x560";
 
 struct Demo {
     app: String,
@@ -17,11 +27,11 @@ fn main() {
 
     let first = stage(&place.join("first"));
     demo.take(&first, "welcome", &["--page", "projects"]);
-    demo.take(&first, "welcome-small", &["--page", "projects", "--size", "820x560"]);
+    demo.take(&first, "welcome-small", &["--page", "projects", "--size", SMALL]);
     demo.take(&first, "versions-empty", &["--page", "versions"]);
     let host = first.server.url.len();
     let path = versions::list(&first.hub, false).available[0].package.clone().unwrap().url[host..].to_string();
-    first.server.trick(&path, Trick::Slow(Duration::from_millis(400)), 2);
+    first.server.trick(&path, Trick::Slow(Duration::from_millis(400)), LOOKS.len());
     demo.take(&first, "installing", &["--page", "projects", "--also", "install 0.2.1", "--after", "4500"]);
     first.server.calm();
     first.install("0.2.1");
@@ -40,13 +50,15 @@ fn main() {
     ] {
         project(&full, &home, name, kind, version);
     }
-    for page in ["projects", "new", "versions", "pc", "learn", "settings"] {
+    for page in ["projects", "new", "versions", "pc", "settings"] {
         demo.take(&full, page, &["--page", page]);
-        demo.take(&full, &format!("{page}-small"), &["--page", page, "--size", "820x560"]);
+        demo.take(&full, &format!("{page}-small"), &["--page", page, "--size", SMALL]);
     }
     demo.take(&full, "remove", &["--page", "versions", "--dialog", "remove"]);
+    demo.take(&full, "notes", &["--page", "versions", "--dialog", "notes"]);
+    demo.take(&full, "notes-small", &["--page", "versions", "--dialog", "notes", "--size", SMALL]);
     demo.take(&full, "change", &["--page", "projects", "--dialog", "use"]);
-    demo.take(&full, "change-small", &["--page", "projects", "--dialog", "use", "--size", "820x560"]);
+    demo.take(&full, "change-small", &["--page", "projects", "--dialog", "use", "--size", SMALL]);
     demo.take(&full, "news", &["--page", "projects", "--also", "backup kart-night"]);
     fs::remove_dir_all(projects::find(&full.hub, "old-cave").unwrap().path).unwrap();
     versions::remove(&full.hub, "0.2.0", &skald_hub_core::Job::default()).unwrap();
@@ -54,13 +66,34 @@ fn main() {
     let old = all.into_iter().find(|r| r.id == "0.2.0").and_then(|r| r.package).unwrap();
     full.server.trick(&old.url[full.server.url.len()..], Trick::Spoil, 99);
     demo.take(&full, "trouble", &["--page", "projects", "--also", "install 0.2.0"]);
-    demo.take(&full, "trouble-small", &["--page", "projects", "--also", "install 0.2.0", "--size", "820x560"]);
+    demo.take(&full, "trouble-small", &["--page", "projects", "--also", "install 0.2.0", "--size", SMALL]);
     full.server.url = "http://127.0.0.1:9".into();
     let file = full.hub.cache().join("releases.json");
     let mut kept: serde_json::Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
     kept["asked"] = 1.into();
     fs::write(&file, kept.to_string()).unwrap();
     demo.take(&full, "offline", &["--page", "versions"]);
+    weak(&demo, &place.join("weak"));
+}
+
+fn weak(demo: &Demo, dir: &Path) {
+    let mut s = Stage::at(dir.into()).keep();
+    s.publish(Release::on("v0.2.1", &laptop("1.3.267", &FOR_3D, &FOR_2D)));
+    versions::list(&s.hub, true);
+    s.install("0.2.1");
+    demo.take(&s, "weak-welcome", &["--page", "projects"]);
+    for page in ["pc", "new", "versions"] {
+        demo.take(&s, &format!("weak-{page}"), &["--page", page]);
+        demo.take(&s, &format!("weak-{page}-small"), &["--page", page, "--size", SMALL]);
+    }
+    s.publish(Release::on("v0.3.0", &laptop("1.3.267", &FOR_3D, &[])));
+    versions::list(&s.hub, true);
+    demo.take(&s, "weak-offer-pc", &["--page", "pc"]);
+    demo.take(&s, "weak-offer-welcome", &["--page", "projects"]);
+    s.install("0.3.0");
+    for page in ["pc", "new", "versions"] {
+        demo.take(&s, &format!("weak-2d-{page}"), &["--page", page]);
+    }
 }
 
 fn stage(dir: &Path) -> Stage {
@@ -95,14 +128,24 @@ fn project(s: &Stage, home: &Path, name: &str, kind: &str, version: &str) {
 
 impl Demo {
     fn take(&self, s: &Stage, name: &str, args: &[&str]) {
-        for lang in ["en", "de"] {
-            let file = Path::new(&self.out).join(format!("{name}-{lang}.png"));
+        let alone = args.contains(&"--also");
+        let mut open = vec![];
+        for (lang, look, end) in LOOKS {
+            let file = Path::new(&self.out).join(format!("{name}-{lang}{end}.png"));
             let mut c = Command::new(&self.app);
             c.env("SKALD_HUB_HOME", &s.hub.home).env("SKALD_HUB_SERVER", &s.server.url);
-            c.args(["--lang", lang, "--shot"]).arg(&file).args(args);
-            let good = c.status().unwrap().success() && file.is_file();
-            println!("{} {}", if good { "good" } else { "BAD " }, file.display());
-            assert!(good, "{name} {lang}");
+            c.args(["--lang", lang, "--look", look, "--shot"]).arg(&file).args(args);
+            open.push((c.spawn().unwrap(), file));
+            if alone {
+                open.drain(..).for_each(saved);
+            }
         }
+        open.into_iter().for_each(saved);
     }
+}
+
+fn saved((mut app, file): (Child, PathBuf)) {
+    let good = app.wait().unwrap().success() && file.is_file();
+    println!("{} {}", if good { "good" } else { "BAD " }, file.display());
+    assert!(good, "{}", file.display());
 }

@@ -9,6 +9,10 @@ use std::{
 };
 
 pub const RELEASES: &str = "/repos/skaldengine/skald/releases";
+pub const FOR_3D: [&str; 4] =
+    ["VK_EXT_mesh_shader", "VK_KHR_ray_query", "VK_KHR_acceleration_structure", "VK_KHR_deferred_host_operations"];
+pub const FOR_2D: [&str; 1] = ["shader_storage_image_read_without_format"];
+const NOTES: &str = include_str!("notes.md");
 pub const END: &str = if cfg!(windows) { "zip" } else { "tar.gz" };
 
 pub struct Stage {
@@ -27,6 +31,7 @@ pub struct Release<'a> {
     pub digest: Option<String>,
     pub size: Option<usize>,
     pub date: &'a str,
+    pub text: &'a str,
 }
 
 pub fn fake() -> PathBuf {
@@ -53,6 +58,13 @@ pub fn doctor() -> Value {
         "missing": [], "missing_for_2d": []}], "warnings": []})
 }
 
+pub fn laptop(vulkan: &str, missing: &[&str], missing_for_2d: &[&str]) -> Value {
+    let name = "Intel(R) UHD Graphics";
+    json!({"card": name, "cards": [{"name": name, "used": true, "kind": "integrated", "vendor": "0x8086",
+        "driver": "Intel Corporation 101.2145", "vulkan": vulkan, "memory_mb": 3993,
+        "missing": missing, "missing_for_2d": missing_for_2d}], "warnings": []})
+}
+
 pub fn engine(folder: &str, more: &[&str]) -> Vec<Item> {
     let at = |n: &str| format!("{folder}{n}");
     let program = fs::read(fake()).unwrap();
@@ -75,7 +87,19 @@ impl<'a> Release<'a> {
     pub fn of(tag: &'a str, name: String, items: Vec<Item>) -> Self {
         let sum = hex(&pack(&items, &name));
         let list = Some(format!("{sum} *{name}\n"));
-        Self { tag, name, items, list, digest: Some(format!("sha256:{sum}")), size: None, date: "2026-12-20T10:00:00Z" }
+        let (date, digest) = ("2026-12-20T10:00:00Z", Some(format!("sha256:{sum}")));
+        Self { tag, name, items, list, digest, size: None, date, text: NOTES }
+    }
+    pub fn on(tag: &'a str, doctor: &Value) -> Self {
+        let mut r = Self::engine(tag);
+        for item in &mut r.items {
+            if let Item::File(name, bytes) = item
+                && name.ends_with("doctor.json")
+            {
+                *bytes = doctor.to_string().into_bytes();
+            }
+        }
+        Self::of(tag, r.name, r.items)
     }
 }
 
@@ -120,7 +144,7 @@ impl Stage {
         }
         self.releases.retain(|old| old["tag_name"] != r.tag);
         self.releases.push(json!({"tag_name": r.tag, "prerelease": r.tag == "nightly", "published_at": r.date,
-            "html_url": "https://example.org/notes", "assets": assets}));
+            "html_url": "https://example.org/notes", "body": r.text, "assets": assets}));
         self.tell();
         path
     }

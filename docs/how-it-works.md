@@ -10,8 +10,8 @@ The folder is `%LOCALAPPDATA%\Skald Hub` in Windows and `~/.local/share/skald-hu
 | `downloads/` | Downloads that are not finished. A `.part` file continues where it stopped. After two weeks without a change they are deleted |
 | `backups/` | One ZIP per change of version, named after project, time and the version before. The Hub never deletes them |
 | `projects.json` | The list of projects, when each was opened last, and the version of those whose `game.toml` names none |
-| `settings.json` | Language, folder for new projects, whether to look for a new Hub |
-| `cache/` | The last list of releases, so that the Hub works without a network |
+| `settings.json` | Language, appearance, folder for new projects, whether to look for a new Hub |
+| `cache/` | The last list of releases with their notes, and the list of what each version needs, so that the Hub works without a network |
 | `logs/` | What the editor said, one file per project |
 
 At its very first start the Hub reads the list of projects that the editor keeps. It never writes to it.
@@ -44,13 +44,25 @@ If something fails before the last step, the project keeps its old version and t
 
 ## How the graphics card is checked
 
-If a version of Skald is installed, its own `skald doctor` answers. Otherwise the Hub asks Vulkan itself for what the engine needs: Vulkan 1.3, mesh shaders and ray queries for 3D, less for 2D. It does that in a second process, so that a missing or crashing driver cannot take the window with it.
+The answer belongs to a version of Skald, because a newer one may need less. 2D and 3D are judged apart.
+
+1. An installed version answers for itself: `skald doctor` lists what the card lacks for 3D (`missing`) and for 2D (`missing_for_2d`). The Hub asks the four newest.
+2. For all other versions there is [`needs.toml`](../needs.toml). An entry says what 2D (`flat`) and 3D (`solid`) need `from` a version on. A version without an entry has the needs of the one before it. `[later]` is what is being worked on: if a card can do that, the Hub says so instead of a plain no. The Hub loads this file from this repository once a day and has a copy inside, so a new version of Skald brings its own rules and the Hub needs no update.
+3. What the card can do the Hub asks Vulkan itself, in a second process, so that a missing or crashing driver cannot take the window with it. The names in `needs.toml` are `Vulkan 1.3`, extensions such as `VK_KHR_ray_query`, and features written like `shader_int64`. Names the Hub does not know count as fulfilled.
+
+*Too old* is said only if no entry and not even `[later]` fits. Versions can be installed and projects created on every computer. Templates that will not run are marked, not hidden.
+
+*Copy the details* holds the card, its driver, the processor, memory and the version of the system. No name, no path, no address.
 
 The window itself is drawn with OpenGL. It opens on computers that Skald does not run on, and can say why.
 
-## Links under Learn
+## The window
 
-They are in [`learn.toml`](../learn.toml). The Hub loads that file from this repository once a day and has a copy inside for the time without a network. An entry has an `id`, a `group` (`start`, `make`, `look`, `help`), an `icon`, a `url` that begins with `https://`, and `title` and `about` in English and German. Entries the Hub does not understand are left out.
+The Hub draws its own bar. In Windows the window keeps its system frame and only the title is taken away (`crates/app/src/bar/windows.rs`): shadow, round corners, snapping, the menu at the maximise button and the edges for resizing come from Windows. In Linux the Hub does without a frame if a desktop is running that can move and resize such a window, otherwise the frame of the window manager stays.
+
+Light and dark are two palettes in `crates/app/src/theme/colors.rs`. A test makes sure that every text has a contrast of at least 4.5 to 1. *System* follows Windows while the Hub is running. In Linux it is dark, because there is no common way to ask.
+
+*What is new* shows the notes of the release from GitHub. Links open in the browser if they begin with `https://`.
 
 ## Parts of the source
 

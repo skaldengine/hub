@@ -1,6 +1,5 @@
 use crate::{
     Page, Window,
-    keys::PAGES,
     theme::{self, icons, logo},
     widgets::{self, Look},
 };
@@ -13,14 +12,13 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::hover());
     logo::paint(ui, Rect::from_min_size(r.min + vec2(6.0, 2.0), vec2(36.0, 36.0)));
     let at = r.left_center() + vec2(52.0, 0.0);
-    ui.painter().text(at, egui::Align2::LEFT_CENTER, w.say.t("app.title"), theme::bold(17.0), theme::BRIGHT);
+    ui.painter().text(at, egui::Align2::LEFT_CENTER, w.say.t("app.title"), theme::bold(17.0), theme::bright());
     ui.add_space(18.0);
     ui.spacing_mut().item_spacing.y = 4.0;
     for (page, icon, key) in [
         (Page::Projects, icons::GAME_CONTROLLER, "app.projects"),
         (Page::Versions, icons::STACK, "app.versions"),
         (Page::Pc, icons::DESKTOP, "app.pc"),
-        (Page::Learn, icons::GRADUATION_CAP, "app.learn"),
     ] {
         entry(w, ui, page, icon, key);
     }
@@ -33,12 +31,11 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
 
 fn entry(w: &mut Window, ui: &mut Ui, page: Page, icon: &str, key: &str) {
     let on = w.page == page || page == Page::Projects && w.page == Page::New;
-    let number = PAGES.iter().position(|p| p.0 == page).map_or(0, |i| i + 1);
     let dot = match (&w.data.report, page) {
         (Some(Ok(r)), Page::Pc) => Some(verdict_color(r.verdict)),
         _ => None,
     };
-    if widgets::nav(ui, icon, w.say.t(key), on, &format!("{}+{number}", w.say.t("app.ctrl")), dot).clicked() {
+    if widgets::nav(ui, icon, w.say.t(key), on, dot).clicked() {
         w.go(page);
     }
 }
@@ -46,9 +43,9 @@ fn entry(w: &mut Window, ui: &mut Ui, page: Page, icon: &str, key: &str) {
 pub fn verdict_color(v: skald_hub_core::card::Verdict) -> Color32 {
     use skald_hub_core::card::Verdict as V;
     match v {
-        V::Solid => theme::GOOD,
-        V::Flat | V::OldDriver | V::NoVulkan | V::Software => theme::WARN,
-        V::TooOld => theme::BAD,
+        V::Solid => theme::good(),
+        V::Flat | V::Later | V::OldDriver | V::NoVulkan | V::Software => theme::warn(),
+        V::TooOld => theme::bad(),
     }
 }
 
@@ -64,7 +61,7 @@ fn update(w: &mut Window, ui: &mut Ui) {
     if button.on_hover_text(tip).clicked() {
         w.start(ui.ctx(), Command::Update { check: false });
     }
-    widgets::text(ui, w.say.f("update.ready", &[("version", &version)]), theme::ACCENT);
+    widgets::text(ui, w.say.f("update.ready", &[("version", &version)]), theme::accent_ink());
     ui.add_space(4.0);
 }
 
@@ -79,6 +76,6 @@ fn job(w: &mut Window, ui: &mut Ui) {
     ui.add_space(8.0);
     widgets::bar(ui, look.share(), 5.0);
     let part = look.share().map(|s| format!(" · {} %", (s * 100.0) as u32)).unwrap_or_default();
-    widgets::text(ui, format!("{}{part}", w.say.t(look.stage.key())), theme::WEAK);
+    widgets::text(ui, format!("{}{part}", w.say.t(look.stage.key())), theme::weak());
     ui.ctx().request_repaint_after(std::time::Duration::from_millis(60));
 }

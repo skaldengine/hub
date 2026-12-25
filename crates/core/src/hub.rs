@@ -1,5 +1,6 @@
 use crate::{
     fail::{At, Fail, Result},
+    files,
     net::Http,
 };
 use std::{fs, io, path::Path, path::PathBuf, time::Duration};
@@ -8,7 +9,8 @@ pub const HOME: &str = "SKALD_HUB_HOME";
 pub const SERVER: &str = "SKALD_HUB_SERVER";
 const ENGINE: &str = "skaldengine/skald";
 const HUB: &str = "skaldengine/hub";
-const LEARN: &str = "https://raw.githubusercontent.com/skaldengine/hub/main/learn.toml";
+const LISTS: &str = "https://raw.githubusercontent.com/skaldengine/hub/main";
+const FRESH: u64 = 86400;
 
 pub struct Hub {
     pub home: PathBuf,
@@ -77,8 +79,17 @@ impl Hub {
     fn api(&self, repository: &str) -> String {
         format!("{}/repos/{repository}", self.server.as_deref().unwrap_or("https://api.github.com"))
     }
-    pub fn learn_url(&self) -> String {
-        self.server.as_ref().map_or_else(|| LEARN.into(), |s| format!("{s}/learn.toml"))
+    pub fn daily(&self, name: &str, fits: impl Fn(&str) -> bool) -> Option<String> {
+        let file = self.cache().join(name);
+        let age = fs::metadata(&file).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
+        if age.is_none_or(|a| a.as_secs() > FRESH) {
+            let url = format!("{}/{name}", self.server.as_deref().unwrap_or(LISTS));
+            let page = self.http.text(&url, None).ok().filter(|p| p.status == 200 && fits(&p.text));
+            if let Some(p) = page {
+                files::write(&file, p.text.as_bytes()).ok();
+            }
+        }
+        fs::read_to_string(&file).ok()
     }
     pub fn needs_room(&self, folder: &Path, bytes: u64) -> Result<()> {
         const RESERVE: u64 = 64_000_000;

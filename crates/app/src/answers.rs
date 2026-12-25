@@ -25,14 +25,14 @@ impl Window {
     }
     fn again(&mut self, ctx: &Context) {
         let (trouble, fail) = (self.data.versions.trouble.take(), self.data.versions.fail.take());
-        self.data.versions = Versions { trouble, fail, ..versions::kept(&self.hub) };
+        self.know(Versions { trouble, fail, ..versions::kept(&self.hub) });
         self.start(ctx, Command::Projects);
     }
     fn good(&mut self, ctx: &Context, command: &Command, answer: Answer) {
         let say = self.say;
         match answer {
             Answer::Versions(all) => {
-                self.data.versions = *all;
+                self.know(*all);
                 self.data.asked = true;
             }
             Answer::Installed(v) => {
@@ -56,7 +56,12 @@ impl Window {
                 self.again(ctx);
                 self.tell(ctx, say.f("projects.forgotten", &[("title", &p.title)]), None);
             }
-            Answer::Created(p) | Answer::Opened(p) => {
+            Answer::Created(p) => {
+                self.again(ctx);
+                self.page = Page::Projects;
+                self.tell(ctx, say.f("projects.created", &[("title", &p.title)]), None);
+            }
+            Answer::Opened(p) => {
                 self.again(ctx);
                 if matches!(command, Command::New { .. }) && self.page == Page::New {
                     self.page = Page::Projects;
@@ -80,8 +85,13 @@ impl Window {
                 let id = if let Command::Kinds { version: Some(v) } = command { v.clone() } else { String::new() };
                 self.data.kinds.insert(id, all);
             }
-            Answer::Report(r) => self.data.report = Some(Ok(*r)),
-            Answer::Learn(all) => self.data.learn = all,
+            Answer::Report(mut r) => {
+                let known = &self.data.versions;
+                if !known.installed.is_empty() || !known.available.is_empty() {
+                    r.look(known);
+                }
+                self.data.report = Some(Ok(*r));
+            }
             Answer::Update(u) => self.updated(ctx, command, *u),
             Answer::Settings(_) => {
                 self.data.settings = skald_hub_core::settings::read(&self.hub);
@@ -115,7 +125,7 @@ impl Window {
                 self.data.report = Some(Err(e));
                 return;
             }
-            Command::Projects | Command::Learn => return,
+            Command::Projects => return,
             Command::New { name, folder: Some(folder), .. } if folder.join(name).join("game.toml").is_file() => {
                 self.page = Page::Projects;
                 command = Command::Open { project: folder.join(name).to_string_lossy().into_owned() };

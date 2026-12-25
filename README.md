@@ -6,10 +6,10 @@ Get [Skald](https://github.com/skaldengine/skald), keep it up to date and start 
 
 - **Three steps to your first game.** Install Skald, choose a template that already plays, change it in the editor.
 - **Several versions side by side.** Every project keeps its own. When you change it, the Hub makes a backup first.
-- **Says whether your PC can do it.** Which graphics card, which driver, 3D or only 2D, and what to do if something is missing.
+- **Says whether your PC can do it.** 2D and 3D apart, with which version of Skald, and what helps if something is missing.
 - **Careful with downloads.** An interrupted download continues, every file is checked, and nothing half finished is ever started.
 - **No administrator rights.** Everything belongs to you and lies in one folder.
-- **English and German**, and usable with the keyboard alone.
+- **English and German, light and dark.**
 
 | A new project | Versions |
 |---|---|
@@ -17,7 +17,7 @@ Get [Skald](https://github.com/skaldengine/skald), keep it up to date and start 
 
 ## Get it
 
-There is no release yet. Until then the finished files hang on every successful run of [Build](https://github.com/skaldengine/hub/actions/workflows/build.yml): open the newest one, scroll to *Artifacts* and sign in to GitHub to download.
+From the [newest release](https://github.com/skaldengine/hub/releases/latest):
 
 **Windows 10 and 11.** Run `skald-hub-<version>-windows-x86_64-setup.exe`. It installs for you only, with an entry in the start menu and an uninstaller. The program is not signed, so Windows may warn you: *More info*, then *Run anyway*.
 
