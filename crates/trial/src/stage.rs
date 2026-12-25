@@ -32,7 +32,7 @@ pub struct Release<'a> {
 pub fn fake() -> PathBuf {
     let own = std::env::current_exe().unwrap();
     let name = format!("fake-skald{}", std::env::consts::EXE_SUFFIX);
-    let found = own.ancestors().skip(1).take(2).map(|d| d.join(&name)).find(|p| p.is_file());
+    let found = own.ancestors().skip(1).take(7).map(|d| d.join(&name)).find(|p| p.is_file());
     found.unwrap_or_else(|| panic!("{name} is missing beside {}: cargo build --workspace", own.display()))
 }
 

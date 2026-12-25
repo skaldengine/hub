@@ -5,7 +5,11 @@ use crate::{
     work::Done,
 };
 use egui::{Context, ViewportCommand};
-use skald_hub_core::{Answer, Command, Fail, update::Update, versions};
+use skald_hub_core::{
+    Answer, Command, Fail,
+    update::Update,
+    versions::{self, Versions},
+};
 
 impl Window {
     pub(crate) fn take(&mut self, ctx: &Context, done: Done) {
@@ -20,7 +24,8 @@ impl Window {
         }
     }
     fn again(&mut self, ctx: &Context) {
-        self.data.versions = versions::kept(&self.hub);
+        let (trouble, fail) = (self.data.versions.trouble.take(), self.data.versions.fail.take());
+        self.data.versions = Versions { trouble, fail, ..versions::kept(&self.hub) };
         self.start(ctx, Command::Projects);
     }
     fn good(&mut self, ctx: &Context, command: &Command, answer: Answer) {
@@ -99,8 +104,7 @@ impl Window {
         }
     }
     fn bad(&mut self, ctx: &Context, mut command: Command, then: Option<Command>, e: Fail) {
-        self.data.versions = versions::kept(&self.hub);
-        self.start(ctx, Command::Projects);
+        self.again(ctx);
         if e.code == "stopped" {
             self.tell(ctx, self.say.t("app.stopped").into(), None);
             return;
