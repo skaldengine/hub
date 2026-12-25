@@ -50,21 +50,23 @@ jobs:
       - name: Tests
         run: cargo test --workspace --locked --no-fail-fast
       - name: Lints
-        if: always()
+        if: ${{ !cancelled() }}
         run: cargo clippy --workspace --all-targets --locked --keep-going -- -D warnings
       - name: Programs
+        if: ${{ !cancelled() }}
         run: cargo build --release --workspace --locked
       - name: Package
+        if: ${{ !cancelled() }}
         run: python scripts/package.py
       - name: Setup and uninstaller
-        if: matrix.system == 'windows'
+        if: ${{ !cancelled() && matrix.system == 'windows' }}
         shell: pwsh
         run: ./scripts/try_setup.ps1
       - name: Archive and install.sh
-        if: matrix.system == 'linux'
+        if: ${{ !cancelled() && matrix.system == 'linux' }}
         run: sh scripts/try_archive.sh
       - name: Pictures of every page
-        if: matrix.system == 'linux'
+        if: ${{ !cancelled() && matrix.system == 'linux' }}
         run: xvfb-run -a -s "-screen 0 1600x1000x24" target/release/demo target/release/skald-hub-app out/pictures
       - name: The released engine
         if: inputs.engine && matrix.system == 'windows'

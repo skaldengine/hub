@@ -1,4 +1,4 @@
-use egui::{Key, Modifiers, vec2};
+use egui::{Key, Modifiers, Role, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
 use skald_hub_app::{Dialog, Page, Window, theme};
 use skald_hub_core::{Command, Hub, Lang, projects, versions};
@@ -44,9 +44,9 @@ fn a_beginner_gets_from_nothing_to_an_open_project() {
     click(&mut h, "New project");
     assert_eq!(h.state().page, Page::New);
     assert_eq!(h.state().form.name, "My game");
-    h.get_by_label("Third person");
+    h.get_by_role_and_label(Role::RadioButton, "Third person");
     click(&mut h, "Racing");
-    h.get_by_label("Name").focus();
+    h.get_by_role_and_label(Role::TextInput, "Name").focus();
     settle(&mut h);
     h.key_press(Key::Enter);
     settle(&mut h);
@@ -78,7 +78,7 @@ fn everything_important_works_with_the_keyboard() {
     h.key_press_modifiers(Modifiers::COMMAND, Key::N);
     settle(&mut h);
     assert_eq!(h.state().page, Page::New);
-    assert!(h.get_by_label("Name").is_focused());
+    assert!(h.get_by_role_and_label(Role::TextInput, "Name").is_focused());
     h.key_press(Key::Escape);
     h.step();
     h.key_press(Key::Escape);
@@ -134,7 +134,7 @@ fn changing_a_version_makes_a_backup() {
     assert_eq!(project.version.as_deref(), Some("0.2.0"));
     let dialog = Dialog::change(&project, &h.state().data);
     h.state_mut().dialog = Some(dialog);
-    h.step();
+    settle(&mut h);
     click(&mut h, "Back up and change");
     assert_eq!(projects::list(&s.hub)[0].version.as_deref(), Some("0.2.1"));
     assert_eq!(std::fs::read_dir(s.hub.backups()).unwrap().count(), 1);

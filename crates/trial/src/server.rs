@@ -130,16 +130,18 @@ impl Out {
         trick: Option<Trick>,
         tag: Option<&String>,
     ) -> std::io::Result<()> {
+        match trick {
+            Some(Trick::Status(s)) => return self.say(&format!("{s} Trouble"), "", b"trouble"),
+            Some(Trick::TooMany) => return self.say("403 Forbidden", "X-RateLimit-Remaining: 0\r\n", b"{}"),
+            _ => {}
+        }
         let etag = format!("\"{}\"", &crate::hex(&file)[..12]);
         if tag == Some(&etag) {
             return self.say("304 Not Modified", "", b"");
         }
         let total = file.len();
-        match trick {
-            Some(Trick::Status(s)) => return self.say(&format!("{s} Trouble"), "", b"trouble"),
-            Some(Trick::TooMany) => return self.say("403 Forbidden", "X-RateLimit-Remaining: 0\r\n", b"{}"),
-            Some(Trick::Spoil) => file[total / 2] ^= 0xff,
-            _ => {}
+        if trick == Some(Trick::Spoil) {
+            file[total / 2] ^= 0xff;
         }
         let start = start.filter(|_| trick != Some(Trick::IgnoreRange));
         if start.is_some_and(|s| s >= total) {

@@ -45,7 +45,7 @@ fn loops() -> &'static [Vec<[f32; 2]>] {
         let one = |t: &str| {
             let gap = |c: char| c.is_ascii_alphabetic() || c.is_whitespace() || c == ',';
             let n: Vec<f32> = t.split(gap).filter_map(|n| n.parse().ok()).collect();
-            n.chunks_exact(2).map(|p| [p[0], p[1]]).collect::<Vec<_>>()
+            n.as_chunks::<2>().0.iter().map(|p| [p[0], p[1]]).collect::<Vec<_>>()
         };
         d.split('Z').map(one).filter(|p| p.len() > 2).collect()
     })
@@ -68,7 +68,7 @@ fn raster(px: usize) -> Vec<f32> {
         }
         cuts.sort_by(f32::total_cmp);
         let row = &mut out[line / FINE * px..][..px];
-        for c in cuts.chunks_exact(2) {
+        for c in cuts.as_chunks::<2>().0 {
             let (from, to) = (c[0].clamp(0.0, px as f32), c[1].clamp(0.0, px as f32));
             for (x, v) in row.iter_mut().enumerate().take(to.ceil() as usize).skip(from as usize) {
                 *v += (to.min(x as f32 + 1.0) - from.max(x as f32)).max(0.0) / FINE as f32;
