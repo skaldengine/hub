@@ -27,7 +27,7 @@ fn main() {
     first.install("0.2.1");
     demo.take(&first, "welcome-ready", &["--page", "projects"]);
 
-    let full = stage(&place.join("full"));
+    let mut full = stage(&place.join("full"));
     full.install("0.2.0");
     full.install("0.2.1");
     full.install("nightly");
@@ -46,10 +46,16 @@ fn main() {
     }
     demo.take(&full, "remove", &["--page", "versions", "--dialog", "remove"]);
     demo.take(&full, "change", &["--page", "projects", "--dialog", "use"]);
+    demo.take(&full, "change-small", &["--page", "projects", "--dialog", "use", "--size", "820x560"]);
     fs::remove_dir_all(projects::find(&full.hub, "old-cave").unwrap().path).unwrap();
     versions::remove(&full.hub, "0.2.0", &skald_hub_core::Job::default()).unwrap();
-    full.server.trick("/repos/skaldengine/skald/releases", Trick::Status(500), 99);
-    demo.take(&full, "trouble", &["--page", "projects", "--also", "open nothing"]);
+    let all = versions::list(&full.hub, true).available;
+    let old = all.into_iter().find(|r| r.id == "0.2.0").and_then(|r| r.package).unwrap();
+    full.server.trick(&old.url[full.server.url.len()..], Trick::Spoil, 99);
+    demo.take(&full, "trouble", &["--page", "projects", "--also", "install 0.2.0"]);
+    demo.take(&full, "trouble-small", &["--page", "projects", "--also", "install 0.2.0", "--size", "820x560"]);
+    full.server.url = "http://127.0.0.1:9".into();
+    demo.take(&full, "offline", &["--page", "versions"]);
 }
 
 fn stage(dir: &Path) -> Stage {

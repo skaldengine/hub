@@ -3,8 +3,9 @@ use crate::{
     theme::{self, icons},
     widgets,
 };
-use egui::{Align2, CursorIcon, OpenUrl, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo, vec2};
+use egui::{Align2, CursorIcon, Galley, OpenUrl, Role, Sense, Stroke, StrokeKind, Ui, Vec2, WidgetInfo, vec2};
 use skald_hub_core::learn::Entry;
+use std::sync::Arc;
 
 const GROUPS: [&str; 4] = ["start", "make", "look", "help"];
 
@@ -28,16 +29,19 @@ fn section(w: &Window, ui: &mut Ui, title: &str, all: &[&Entry]) {
     let count = if ui.available_width() > 620.0 { 2 } else { 1 };
     let wide = (ui.available_width() - gap * (count - 1) as f32) / count as f32;
     for line in all.chunks(count) {
+        let about = |e: &&Entry| widgets::lines(ui, e.about(w.say.0), theme::body(12.0), theme::WEAK, wide - 74.0, 2);
+        let line: Vec<_> = line.iter().map(|e| (*e, about(e))).collect();
+        let high = line.iter().map(|(_, about)| about.size().y).fold(0.0, f32::max) + 47.0;
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = gap;
-            line.iter().for_each(|e| entry(w, ui, e, wide));
+            line.into_iter().for_each(|(e, about)| entry(w, ui, e, about, vec2(wide, high)));
         });
     }
     ui.add_space(6.0);
 }
 
-fn entry(w: &Window, ui: &mut Ui, e: &Entry, wide: f32) {
-    let (r, resp) = ui.allocate_exact_size(vec2(wide, 62.0), Sense::click());
+fn entry(w: &Window, ui: &mut Ui, e: &Entry, about: Arc<Galley>, size: Vec2) {
+    let (r, resp) = ui.allocate_exact_size(size, Sense::click());
     let title = e.title(w.say.0);
     resp.widget_info(|| WidgetInfo::labeled(Role::Link, true, title));
     let hot = resp.hovered();
@@ -50,10 +54,9 @@ fn entry(w: &Window, ui: &mut Ui, e: &Entry, wide: f32) {
     let middle = r.left_center() + vec2(30.0, 0.0);
     ui.painter().text(middle, Align2::CENTER_CENTER, sign(&e.icon), theme::body(23.0), theme::ACCENT);
     let at = r.min + vec2(58.0, 12.0);
-    let words = widgets::cut(ui, title, theme::bold(14.0), theme::BRIGHT, wide - 96.0);
+    let words = widgets::cut(ui, title, theme::bold(14.0), theme::BRIGHT, size.x - 96.0);
     ui.painter().galley(at, words, theme::BRIGHT);
-    let words = widgets::cut(ui, e.about(w.say.0), theme::body(12.0), theme::WEAK, wide - 70.0);
-    ui.painter().galley(at + vec2(0.0, 20.0), words, theme::WEAK);
+    ui.painter().galley(at + vec2(0.0, 20.0), about, theme::WEAK);
     if hot {
         let corner = r.right_top() + vec2(-16.0, 16.0);
         ui.painter().text(corner, Align2::CENTER_CENTER, icons::ARROW_SQUARE_OUT, theme::body(13.0), theme::WEAK);

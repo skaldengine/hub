@@ -36,7 +36,7 @@ fn entry(w: &mut Window, ui: &mut Ui, page: Page, icon: &str, key: &str) {
         (Some(Ok(r)), Page::Pc) => Some(verdict_color(r.verdict)),
         _ => None,
     };
-    if widgets::nav(ui, icon, w.say.t(key), on, &format!("Ctrl+{number}"), dot).clicked() {
+    if widgets::nav(ui, icon, w.say.t(key), on, &format!("{}+{number}", w.say.t("app.ctrl")), dot).clicked() {
         w.go(page);
     }
 }

@@ -1,6 +1,6 @@
 use crate::{Dialog, Window};
 use eframe::{App, Frame, glow};
-use egui::{Context, Ui, ViewportCommand};
+use egui::{Context, Event, RawInput, Ui, ViewportCommand};
 use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
@@ -49,6 +49,11 @@ impl Shot {
 }
 
 impl App for Shot {
+    fn raw_input_hook(&mut self, _: &Context, input: &mut RawInput) {
+        let mouse =
+            |e: &Event| matches!(e, Event::PointerMoved(_) | Event::PointerButton { .. } | Event::MouseMoved(_));
+        input.events.retain(|e| !mouse(e));
+    }
     fn ui(&mut self, ui: &mut Ui, _: &mut Frame) {
         self.window.ui(ui);
         let ctx = ui.ctx().clone();

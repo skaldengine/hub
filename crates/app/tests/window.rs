@@ -164,6 +164,48 @@ fn every_page_shows_in_both_languages_and_small() {
 }
 
 #[test]
+fn nothing_is_cut_off_at_the_right_edge() {
+    let s = Stage::with("edge", &["v0.2.1"]);
+    for size in [vec2(820.0, 560.0), vec2(1080.0, 720.0)] {
+        let mut h = open(&s, size);
+        for lang in [Lang::En, Lang::De] {
+            h.state_mut().speak(lang);
+            h.state_mut().go(Page::Learn);
+            settle(&mut h);
+            let edges: Vec<f32> = h.query_all_by_role(Role::Link).map(|n| n.rect().right()).collect();
+            assert!(edges.len() > 10 && edges.iter().all(|x| *x < size.x - 30.0), "{edges:?}");
+        }
+    }
+}
+
+#[test]
+fn the_settings_say_that_the_hub_is_new_only_when_asked() {
+    let s = Stage::with("asked", &["v0.2.1"]);
+    let mut h = open(&s, vec2(1080.0, 1000.0));
+    h.state_mut().go(Page::Settings);
+    settle(&mut h);
+    assert!(h.query_by_label("The Hub is up to date").is_none());
+    click(&mut h, "Look for updates");
+    h.get_by_label("The Hub is up to date");
+}
+
+#[test]
+fn a_missing_driver_is_told_on_the_first_page() {
+    let s = Stage::with("driver", &["v0.2.1"]);
+    let mut h = open(&s, vec2(1080.0, 720.0));
+    let report = |names: Vec<String>| skald_hub_core::card::judge(vec![], names, "test".into());
+    h.state_mut().data.report = Some(Ok(report(vec![])));
+    settle(&mut h);
+    h.get_by_label("No driver for the graphics card was found");
+    h.get_by_label("NVIDIA");
+    h.state_mut().data.report = Some(Ok(report(vec!["AMD Radeon RX 6600".into()])));
+    settle(&mut h);
+    h.get_by_label("Get the driver");
+    click(&mut h, "More about this");
+    assert_eq!(h.state().page, Page::Pc);
+}
+
+#[test]
 fn without_a_network_the_window_says_so_and_goes_on() {
     let s = Stage::new("dark");
     let hub = Hub::at(s.hub.home.clone(), Some("http://127.0.0.1:9".into()));

@@ -12,6 +12,7 @@ cancel = "Abbrechen"
 again = "Noch einmal"
 back = "Zurück"
 more = "Mehr"
+ctrl = "Strg"
 offline = "GitHub ist nicht erreichbar, diese Liste kann alt sein."
 no_window = "Das Fenster des Skald Hub kann sich nicht öffnen, weil dieser Computer kein OpenGL 3 anbietet. Meistens hilft ein aktueller Treiber für die Grafikkarte.\n\nDer Hub geht auch ohne Fenster: skald-hub --help"
 
@@ -61,10 +62,10 @@ use = "Version wechseln …"
 forget = "Von der Liste nehmen"
 forget_tip = "Der Ordner bleibt, wie er ist"
 forgotten = "{title} steht nicht mehr auf der Liste. Der Ordner ist noch da"
-today = "heute"
-yesterday = "gestern"
-days = "vor {n} Tagen"
-long_ago = "vor langer Zeit"
+today = "heute geöffnet"
+yesterday = "gestern geöffnet"
+days = "vor {n} Tagen geöffnet"
+long_ago = "lange nicht geöffnet"
 opened = "{title} öffnet sich im Editor"
 added = "{title} steht auf der Liste"
 
@@ -147,7 +148,11 @@ vulkan = "Vulkan"
 others = "Auch in diesem PC"
 unknown = "nicht gefunden"
 missing = "Was der Karte fehlt"
-get_driver = "Neuesten Treiber holen"
+get_driver = "Treiber holen"
+where_linux = "Für AMD und Intel kommt er aus der Paketverwaltung, meistens als mesa-vulkan-drivers. Für NVIDIA bringt ihn der Treiber von NVIDIA mit."
+where_windows = "Oft hat Windows ihn schon: Einstellungen, Windows Update, Erweiterte Optionen, Optionale Updates. Sonst gibt es ihn auf der Seite des Herstellers."
+which_maker = "Von wem ist die Grafikkarte?"
+more = "Mehr dazu"
 checked = "Geprüft mit {by}"
 good = "3D- und 2D-Spiele laufen hier"
 copy = "Angaben kopieren"
@@ -159,23 +164,33 @@ about = "Die Grafikkarte kann alles, was Skald braucht."
 
 [pc.flat]
 title = "Ja, für Spiele in 2D."
-about = "Die Grafikkarte kann keine Strahlen verfolgen, und das braucht Skald für 3D. Die Vorlagen für 2D-Spiele gehen. Ein neuer Treiber hilft nur, wenn die Karte selbst jünger ist als etwa 2020."
+about = "Für 3D braucht Skald eine Grafikkarte mit Raytracing, und diese hat keines. Die Vorlagen für 2D-Spiele gehen. Ein neuer Treiber hilft nur, wenn die Karte selbst jünger ist als etwa 2020."
+here = "Dieser PC kann nur Spiele in 2D"
+short = "Für 3D braucht Skald eine Grafikkarte mit Raytracing. Such dir beim neuen Projekt eine Vorlage in 2D aus."
 
 [pc.old_driver]
 title = "Noch nicht. Der Treiber ist zu alt."
 about = "Skald braucht Vulkan 1.3, und dieser Treiber bietet es nicht an. Installiere den neuesten Treiber, starte den PC neu und prüfe noch einmal. Ändert das nichts, ist die Grafikkarte selbst zu alt."
+here = "Der Treiber deiner Grafikkarte ist zu alt"
+short = "So kann Skald noch nichts zeichnen. Installiere den neuesten Treiber und starte den PC neu."
 
 [pc.too_old]
 title = "Nein. Diese Grafikkarte ist zu alt."
 about = "Ihr fehlen Dinge, die Skald auch für 2D braucht. Ein neuer Treiber kann helfen, eine neuere Grafikkarte hilft sicher."
+here = "Die Grafikkarte dieses PCs ist zu alt"
+short = "Skald kann mit ihr nichts zeichnen. Ein neuer Treiber hilft nur manchmal."
 
 [pc.no_vulkan]
-title = "Noch nicht. Der Treiber für die Grafikkarte fehlt."
-about = "Skald zeichnet mit Vulkan, und Vulkan kommt mit dem Treiber der Grafikkarte. Installiere den Treiber vom Hersteller der Karte, starte den PC neu und prüfe noch einmal."
+title = "Noch nicht. Für die Grafikkarte wurde kein Treiber gefunden."
+about = "Ohne ihn kann Skald nichts zeichnen. Installiere den Treiber, starte den PC neu und prüfe noch einmal."
+here = "Für die Grafikkarte wurde kein Treiber gefunden"
+short = "Ohne ihn kann Skald nichts zeichnen. Installiere den Treiber und starte den PC neu."
 
 [pc.software]
-title = "Noch nicht. Windows oder Linux zeichnet ohne die Grafikkarte."
-about = "Gefunden wurde nur ein langsamer Ersatz. Das passiert ohne Treiber, in einer virtuellen Maschine oder über eine Fernverbindung. Installiere den Treiber der Grafikkarte und prüfe noch einmal."
+title = "Noch nicht. Für die Grafikkarte wurde kein Treiber gefunden."
+about = "Ohne ihn malt der Prozessor jedes Bild selbst, und das ist für Spiele viel zu langsam. Installiere den Treiber, starte den PC neu und prüfe noch einmal. In einer virtuellen Maschine oder über eine Fernverbindung ist das normal, dort fehlt die Grafikkarte."
+here = "Für die Grafikkarte wurde kein Treiber gefunden"
+short = "Ohne ihn laufen Spiele hier nicht oder viel zu langsam. Installiere den Treiber und starte den PC neu."
 
 [learn]
 title = "Lernen"
@@ -208,7 +223,8 @@ keys_new = "Neues Projekt"
 keys_add = "Ordner hinzufügen"
 keys_refresh = "Neu nachsehen"
 keys_back = "Schließen oder zurück"
-keys_move = "Von einem zum nächsten, drücken"
+keys_move = "Zum nächsten Knopf"
+keys_press = "Den Knopf drücken"
 
 [stage]
 prepare = "Bereitet vor"
@@ -221,28 +237,28 @@ create = "Legt an"
 remove = "Entfernt"
 
 [kind]
-arena = { title = "Arena", about = "Ein Shooter für zwei Teams, gegen Bots oder über das Netz" }
-cards = { title = "Karten", about = "Ein Kartendeck gegen vier Gegner, einer nach dem anderen" }
-empty = { title = "Leer", about = "Boden, Himmel und ein Würfel. Für alle, die alles selbst bauen" }
-factory = { title = "Fabrik", about = "Bänder, Greifarme und Öfen: Maschinen, die Dinge bauen" }
-firstperson = { title = "Ich-Perspektive", about = "Durch die eigenen Augen: Türen, Schalter, Läufe an der Wand" }
+arena = { title = "Arena-Shooter", about = "Zwei Teams gegeneinander, mit Bots oder online" }
+cards = { title = "Kartenspiel", about = "Bau dein Deck und schlag vier Gegner nacheinander" }
+empty = { title = "Leeres Projekt", about = "Boden, Himmel und ein Würfel. Für alle, die alles selbst bauen" }
+factory = { title = "Fabrik", about = "Fließbänder, Greifarme und Öfen: Maschinen, die Dinge bauen" }
+firstperson = { title = "First-Person", about = "Du siehst durch die Augen der Figur: Türen, Schalter, Wallruns" }
 football = { title = "Fußball", about = "Drei gegen drei im Käfig, allein oder zusammen" }
-metroidvania = { title = "Metroidvania", about = "Eine große Höhle mit Schwert, Fähigkeiten und einem Wächter" }
+metroidvania = { title = "Metroidvania", about = "Eine große Höhle mit Schwert, neuen Fähigkeiten und einem Boss" }
 platformer = { title = "Jump ’n’ Run", about = "Laufen und springen von der Seite: Münzen, Federn, Stacheln" }
 platformer2d = { title = "Jump ’n’ Run 2D", about = "Gemalt: laufen, schwimmen und gleiten im leuchtenden Wald" }
-puzzle = { title = "Rätsel", about = "Steine, Spiegel und Licht auf Feldern, mit Rückgängig" }
-racing = { title = "Rennen", about = "Karts auf einer kleinen Strecke gegen vier Fahrer" }
-rhythm = { title = "Rhythmus", about = "Ein Lied auf vier Tasten, jeder Treffer ist ein Ton" }
-rpg2d = { title = "Rollenspiel 2D", about = "Ein Dorf, ein Gewölbe darunter, Aufgaben, ein Laden, ein Boss" }
-story = { title = "Geschichte", about = "Jemand zum Reden, Entscheidungen, eine Aufgabe, Speichern" }
-strategy = { title = "Strategie", about = "Arbeiter schicken, Erz sammeln, Türme bauen, den Kern halten" }
-survival = { title = "Überleben", about = "Tags sammeln, abends ans Feuer, drei Nächte überstehen" }
-tactics = { title = "Taktik", about = "Drei gegen viele, Zug um Zug auf Feldern" }
-thirdperson = { title = "Dritte Person", about = "Eine Figur von hinten, eine Wiese, Dinge zum Klettern" }
-topdown = { title = "Von oben", about = "Ein Hof bei Nacht von oben, Gegner in Wellen" }
-topdown2d = { title = "Von oben 2D", about = "Eine Wiese in der Dämmerung, Schleime, drei Kristalle" }
-town = { title = "Stadt", about = "Gib Leuten Häuser, Brot und Straßen und sieh ihnen zu" }
-wildlife = { title = "Wildnis", about = "Hunderte Hasen und ihre Füchse: Halte beide am Leben" }
+puzzle = { title = "Rätselspiel", about = "Steine, Spiegel und Licht auf Feldern, mit Rückgängig" }
+racing = { title = "Rennspiel", about = "Karts auf einer kleinen Strecke gegen vier Fahrer" }
+rhythm = { title = "Rhythmusspiel", about = "Ein Lied auf vier Tasten, jeder Treffer ist ein Ton" }
+rpg2d = { title = "Rollenspiel 2D", about = "Ein Dorf mit Laden, Quests, ein Dungeon und ein Boss" }
+story = { title = "Story-Spiel", about = "Dialoge, Entscheidungen, eine Quest und Speichern" }
+strategy = { title = "Echtzeitstrategie", about = "Arbeiter schicken, Erz sammeln, Türme bauen, den Kern halten" }
+survival = { title = "Survival", about = "Tags sammeln, abends ans Feuer, drei Nächte überstehen" }
+tactics = { title = "Rundentaktik", about = "Drei gegen viele, Zug um Zug auf Feldern" }
+thirdperson = { title = "Third-Person", about = "Du siehst die Figur von hinten: eine Wiese und Dinge zum Klettern" }
+topdown = { title = "Top-down", about = "Ein Hof bei Nacht, von oben gesehen, Gegner in Wellen" }
+topdown2d = { title = "Top-down 2D", about = "Eine Wiese in der Dämmerung, Schleime, drei Kristalle" }
+town = { title = "Städtebau", about = "Gib Leuten Häuser, Brot und Straßen und sieh ihnen zu" }
+wildlife = { title = "Tierwelt", about = "Hunderte Hasen und ihre Füchse: Halte beide am Leben" }
 
 [fail]
 in_use = "Ein anderes Programm benutzt diese Datei: {path}. Schließe es und versuch es noch einmal."

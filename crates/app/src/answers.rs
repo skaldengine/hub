@@ -97,7 +97,7 @@ impl Window {
             self.tell(ctx, self.say.t(key).into(), None);
             self.data.update = None;
         } else {
-            if u.newest.is_none() && self.page == Page::Settings {
+            if std::mem::take(&mut self.by_hand) && u.newest.is_none() {
                 self.tell(ctx, self.say.t("update.done").into(), None);
             }
             self.data.update = Some(u);
@@ -110,7 +110,7 @@ impl Window {
             return;
         }
         match &command {
-            Command::Update { check: true } if self.page != Page::Settings => return,
+            Command::Update { check: true } if !std::mem::take(&mut self.by_hand) => return,
             Command::Doctor => {
                 self.data.report = Some(Err(e));
                 return;

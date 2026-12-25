@@ -7,7 +7,7 @@ use crate::{
     theme::{self, icons},
     widgets::{self, Look, Tile},
 };
-use egui::{CentralPanel, Frame, Key, Margin, Panel, RichText, ScrollArea, Ui, vec2};
+use egui::{CentralPanel, Frame, Key, Margin, Panel, RichText, ScrollArea, Ui};
 use skald_hub_core::{Command, engine::Kind};
 
 const GAP: f32 = 12.0;
@@ -153,12 +153,7 @@ fn form(w: &mut Window, ui: &mut Ui, kinds: &[Kind]) {
         return;
     }
     let good = matches!(w.plan(), Plan::Good(..)) && !kinds.is_empty();
-    let pressed = ui.add_enabled_ui(good, |ui| {
-        ui.allocate_ui(vec2(ui.available_width(), 44.0), |ui| {
-            widgets::big(ui, Some(icons::PLUS), w.say.t("new.create")).clicked()
-        })
-        .inner
-    });
+    let pressed = ui.add_enabled_ui(good, |ui| widgets::full(ui, Some(icons::PLUS), w.say.t("new.create")).clicked());
     if good && (pressed.inner || enter) {
         w.create(ui.ctx());
     }

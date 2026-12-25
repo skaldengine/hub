@@ -80,6 +80,13 @@ jobs:
             out/SHA256SUMS*
           if-no-files-found: warn
       - uses: actions/upload-artifact@v7
+        if: always() && matrix.system == 'windows'
+        with:
+          name: plain-programs-windows
+          path: target/release/skald-hub*.exe
+          retention-days: 3
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
         if: always() && matrix.system == 'linux'
         with:
           name: pictures

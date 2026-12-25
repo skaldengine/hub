@@ -4,8 +4,8 @@ use crate::{
     theme::{self, icons, logo},
     widgets::{self, Look},
 };
-use egui::{Align, Align2, Color32, Layout, Rect, RichText, Sense, Stroke, Ui, vec2};
-use skald_hub_core::{Command, SYSTEM};
+use egui::{Align2, Color32, RichText, Sense, Stroke, Ui, vec2};
+use skald_hub_core::{Command, SYSTEM, card::Verdict};
 
 #[derive(PartialEq, Clone, Copy)]
 enum Step {
@@ -29,6 +29,7 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
         });
     });
     ui.add_space(22.0);
+    computer(w, ui);
     let first = if ready { Step::Done } else { Step::Now };
     let title = match w.data.versions.installed.first() {
         Some(v) => w.say.f("welcome.get_done", &[("version", &v.id)]),
@@ -47,7 +48,7 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
         });
     });
     step(ui, 3, Step::Later, w.say.t("welcome.start"), w.say.t("welcome.start_about"), |_| {});
-    computer(w, ui);
+    fine(w, ui);
 }
 
 fn step(ui: &mut Ui, number: usize, state: Step, title: &str, about: &str, add: impl FnOnce(&mut Ui)) {
@@ -124,16 +125,43 @@ fn get(w: &mut Window, ui: &mut Ui) {
 }
 
 fn computer(w: &mut Window, ui: &mut Ui) {
-    let Some(Ok(r)) = &w.data.report else { return };
-    let color = crate::side::verdict_color(r.verdict);
-    let key = if r.verdict.key() == "solid" { "pc.good".into() } else { format!("pc.{}.title", r.verdict.key()) };
+    let Some(Ok(r)) = w.data.report.clone().filter(|r| r.as_ref().is_ok_and(|r| r.verdict != Verdict::Solid)) else {
+        return;
+    };
+    let key = |what: &str| format!("pc.{}.{what}", r.verdict.key());
+    widgets::card(ui, theme::STRIPE, |ui| {
+        ui.horizontal_top(|ui| {
+            let (sign, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
+            let color = crate::side::verdict_color(r.verdict);
+            let font = theme::solid(26.0);
+            ui.painter().text(sign.center(), Align2::CENTER_CENTER, icons::WARNING_CIRCLE, font, color);
+            ui.add_space(6.0);
+            ui.vertical(|ui| {
+                ui.add_space(6.0);
+                ui.label(RichText::new(w.say.t(&key("here"))).font(theme::bold(16.0)).color(color));
+                ui.label(RichText::new(w.say.t(&key("short"))).color(theme::TEXT));
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    super::pc::drivers(w, ui, &r);
+                    if widgets::link(ui, w.say.t("pc.more")).clicked() {
+                        w.go(Page::Pc);
+                    }
+                });
+            });
+        });
+    });
+    ui.add_space(10.0);
+}
+
+fn fine(w: &mut Window, ui: &mut Ui) {
+    if !matches!(&w.data.report, Some(Ok(r)) if r.verdict == Verdict::Solid) {
+        return;
+    }
     ui.add_space(8.0);
-    ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-        let (dot, _) = ui.allocate_exact_size(vec2(34.0, 24.0), Sense::hover());
-        let r = Rect::from_center_size(dot.center() + vec2(16.0, 0.0), vec2(8.0, 8.0));
-        ui.painter().circle_filled(r.center(), 4.0, color);
-        ui.add_space(6.0);
-        if widgets::link(ui, w.say.t(&key)).clicked() {
+    ui.horizontal(|ui| {
+        let (dot, _) = ui.allocate_exact_size(vec2(50.0, 24.0), Sense::hover());
+        ui.painter().circle_filled(dot.center() + vec2(8.0, 0.0), 4.0, theme::GOOD);
+        if widgets::link(ui, w.say.t("pc.good")).clicked() {
             w.go(Page::Pc);
         }
     });

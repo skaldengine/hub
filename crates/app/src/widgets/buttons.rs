@@ -46,7 +46,7 @@ fn colors(ui: &Ui, look: Look, resp: &Response) -> (Color32, Color32, Color32) {
     }
 }
 
-fn sized(ui: &mut Ui, look: Look, icon: Option<&str>, text: &str, high: f32, size: f32) -> Response {
+fn sized(ui: &mut Ui, look: Look, icon: Option<&str>, text: &str, high: f32, size: f32, least: f32) -> Response {
     let strong = matches!(look, Look::Main | Look::Bad);
     let font = if strong { theme::bold(size) } else { theme::body(size) };
     let lay = |t: &str, f: FontId| ui.painter().layout_no_wrap(t.into(), f, Color32::PLACEHOLDER);
@@ -55,12 +55,13 @@ fn sized(ui: &mut Ui, look: Look, icon: Option<&str>, text: &str, high: f32, siz
     let gap = if sign.is_some() { 7.0 } else { 0.0 };
     let before = sign.as_ref().map_or(0.0, |s| s.size().x) + gap;
     let pad = (high * 0.42).round();
-    let (r, resp) = ui.allocate_exact_size(vec2(pad * 2.0 + before + words.size().x, high), Sense::click());
+    let wide = pad * 2.0 + before + words.size().x;
+    let (r, resp) = ui.allocate_exact_size(vec2(wide.max(least), high), Sense::click());
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), text));
     if ui.is_rect_visible(r) {
         let (fill, line, ink) = colors(ui, look, &resp);
         ui.painter().rect(r, 5.0, fill, Stroke::new(1.0, line), StrokeKind::Inside);
-        let mut at = r.left_center() + vec2(pad, 0.0);
+        let mut at = r.left_center() + vec2(pad + (r.width() - wide) / 2.0, 0.0);
         if let Some(s) = sign {
             let high = s.size().y;
             ui.painter().galley(at - vec2(0.0, high / 2.0), s, ink);
@@ -74,11 +75,16 @@ fn sized(ui: &mut Ui, look: Look, icon: Option<&str>, text: &str, high: f32, siz
 }
 
 pub fn button(ui: &mut Ui, look: Look, icon: Option<&str>, text: &str) -> Response {
-    sized(ui, look, icon, text, 32.0, 13.5)
+    sized(ui, look, icon, text, 32.0, 13.5, 0.0)
 }
 
 pub fn big(ui: &mut Ui, icon: Option<&str>, text: &str) -> Response {
-    sized(ui, Look::Main, icon, text, 42.0, 15.5)
+    sized(ui, Look::Main, icon, text, 42.0, 15.5, 0.0)
+}
+
+pub fn full(ui: &mut Ui, icon: Option<&str>, text: &str) -> Response {
+    let wide = ui.available_width();
+    sized(ui, Look::Main, icon, text, 42.0, 15.5, wide)
 }
 
 pub fn icon_button(ui: &mut Ui, icon: &str, tip: &str) -> Response {

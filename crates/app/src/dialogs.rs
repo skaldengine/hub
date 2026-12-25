@@ -3,7 +3,7 @@ use crate::{
     theme::{self, icons},
     widgets::{self, Look},
 };
-use egui::{Align, Context, Id, Layout, Modal, RichText, ScrollArea, Ui, vec2};
+use egui::{Align, Context, Frame, Id, Layout, Modal, RichText, ScrollArea, Shadow, Stroke, Ui, vec2};
 use skald_hub_core::{Command, projects::Project, versions::Installed};
 
 #[derive(Clone, Debug)]
@@ -21,7 +21,10 @@ impl Dialog {
 
 pub fn show(w: &mut Window, ctx: &Context) {
     let Some(mut dialog) = w.dialog.take() else { return };
-    let shown = Modal::new(Id::unique("dialog")).show(ctx, |ui| {
+    let shadow = Shadow { offset: [0, 14], blur: 36, spread: 0, color: theme::shade(130) };
+    let frame = Frame::new().fill(theme::POPUP).stroke(Stroke::new(1.0, theme::EDGE)).corner_radius(10);
+    let frame = frame.shadow(shadow).inner_margin(24);
+    let shown = Modal::new(Id::unique("dialog")).frame(frame).show(ctx, |ui| {
         ui.set_width(440.0);
         match &mut dialog {
             Dialog::Remove(v) => remove(w, ui, v),
@@ -89,6 +92,7 @@ fn change(w: &mut Window, ui: &mut Ui, p: &Project, choice: &mut Option<String>)
     paragraph(ui, w.say.t("use.about"), theme::TEXT);
     ui.add_space(8.0);
     ScrollArea::vertical().max_height(180.0).show(ui, |ui| {
+        widgets::marks(ui);
         for v in &w.data.versions.installed {
             let now = p.version.as_ref() == Some(&v.id);
             ui.horizontal(|ui| {

@@ -29,6 +29,12 @@ pub enum Verdict {
     Software,
 }
 
+pub const MAKERS: [(&str, &str); 3] = [
+    ("NVIDIA", "https://www.nvidia.com/drivers"),
+    ("AMD", "https://www.amd.com/support"),
+    ("Intel", "https://www.intel.com/content/www/us/en/download-center/home.html"),
+];
+
 impl Verdict {
     pub fn key(self) -> &'static str {
         match self {
@@ -74,7 +80,9 @@ pub fn report(hub: &Hub) -> Result<Report> {
     if let Ok(v) = versions::newest(hub) {
         let engine = Engine::of(&v);
         if let Some(cards) = engine.doctor().ok().and_then(|d| read(&d)).filter(|c| !c.is_empty()) {
-            return Ok(judge(cards, vec![], format!("skald {}", v.id)));
+            let slow = cards.iter().all(|c| c.kind == "software");
+            let names = if slow { names::cards() } else { vec![] };
+            return Ok(judge(cards, names, format!("skald {}", v.id)));
         }
     }
     let by = format!("skald-hub {}", crate::VERSION);
@@ -103,7 +111,8 @@ pub fn judge(cards: Vec<Card>, names: Vec<String>, checked_by: String) -> Report
     let seen = cards.iter().map(|c| &c.name).chain(&names);
     let mut others: Vec<String> = seen.filter(|n| Some(*n) != chosen.as_ref()).cloned().collect();
     others.dedup();
-    let page = chosen.as_deref().and_then(driver_page);
+    let hidden = || others.iter().find_map(|n| driver_page(n)).filter(|_| verdict != Verdict::Solid);
+    let page = chosen.as_deref().and_then(driver_page).or_else(hidden);
     let card = used.or_else(|| chosen.map(|name| Card { name, ..Card::default() }));
     let says = crate::text::get(crate::Lang::En, &format!("pc.{}.title", verdict.key())).to_string();
     Report { verdict, says, card, others, system: SYSTEM, driver_page: page, checked_by }
@@ -126,11 +135,11 @@ fn driver_page(card: &str) -> Option<&'static str> {
     let name = card.to_lowercase();
     let is = |words: &[&str]| words.iter().any(|w| name.contains(w));
     if is(&["nvidia", "geforce", "quadro", "rtx", "gtx"]) {
-        Some("https://www.nvidia.com/drivers")
+        Some(MAKERS[0].1)
     } else if is(&["amd", "radeon", "ati "]) {
-        Some("https://www.amd.com/support")
+        Some(MAKERS[1].1)
     } else if is(&["intel", "arc("]) {
-        Some("https://www.intel.com/content/www/us/en/download-center/home.html")
+        Some(MAKERS[2].1)
     } else {
         None
     }
@@ -182,6 +191,13 @@ mod tests {
         let r = judge(vec![], vec!["AMD Radeon HD 6450".into()], "test".into());
         assert_eq!((r.verdict, r.driver_page), (Verdict::NoVulkan, Some("https://www.amd.com/support")));
         assert_eq!(r.card.unwrap().name, "AMD Radeon HD 6450");
+    }
+
+    #[test]
+    fn a_card_without_its_driver_is_told_where_to_get_it() {
+        let slow = card("Microsoft Basic Render Driver", "software", &["x"], &["x"]);
+        let r = judge(vec![slow], vec!["NVIDIA GeForce RTX 3060".into()], "test".into());
+        assert_eq!((r.verdict, r.driver_page), (Verdict::Software, Some(MAKERS[0].1)));
     }
 
     #[test]

@@ -41,6 +41,7 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
         });
         ui.separator();
         ui.add_space(4.0);
+        widgets::marks(ui);
         let mut on = w.data.settings.check_updates;
         if ui.checkbox(&mut on, w.say.t("settings.updates")).changed() {
             w.start(ui.ctx(), change(None, Some(on)));
@@ -50,13 +51,15 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
 
     widgets::heading(ui, w.say.t("settings.keys"));
     widgets::card(ui, theme::STRIPE, |ui| {
+        let ctrl = w.say.t("app.ctrl");
         for (keys, what) in [
-            ("Ctrl+1 … 5", "settings.keys_pages"),
-            ("Ctrl+N", "settings.keys_new"),
-            ("Ctrl+O", "settings.keys_add"),
+            (&*format!("{ctrl}+1 … 5"), "settings.keys_pages"),
+            (&*format!("{ctrl}+N"), "settings.keys_new"),
+            (&*format!("{ctrl}+O"), "settings.keys_add"),
             ("F5", "settings.keys_refresh"),
             ("Esc", "settings.keys_back"),
-            ("Tab, Enter", "settings.keys_move"),
+            ("Tab", "settings.keys_move"),
+            ("Enter", "settings.keys_press"),
         ] {
             widgets::fact(ui, keys, w.say.t(what));
         }
@@ -68,6 +71,7 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
             if w.work.find(|c| *c == Command::Update { check: true }).is_some() {
                 ui.spinner();
             } else if widgets::button(ui, Look::Plain, None, w.say.t("settings.check")).clicked() {
+                w.by_hand = true;
                 w.start(ui.ctx(), Command::Update { check: true });
             }
         });

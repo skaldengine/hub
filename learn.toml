@@ -56,7 +56,7 @@ url = "https://skaldengine.github.io/skald/docs/first-story-game.html"
 title.en = "A first game with a story"
 title.de = "Ein erstes Spiel mit Geschichte"
 about.en = "People to talk to, choices, a quest"
-about.de = "Leute zum Reden, Entscheidungen, eine Aufgabe"
+about.de = "Leute zum Reden, Entscheidungen, eine Quest"
 
 [[entry]]
 id = "first-online"

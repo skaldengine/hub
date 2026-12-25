@@ -17,6 +17,9 @@ impl Say {
     pub fn size(self, bytes: u64) -> String {
         text::size(self.0, bytes)
     }
+    pub fn memory(self, mb: u64) -> String {
+        if mb < 1024 { format!("{mb} MB") } else { format!("{} GB", (mb + 512) / 1024) }
+    }
     pub fn date(self, date: &str) -> String {
         let parts: Vec<&str> = date.split('-').collect();
         let [year, month, day] = parts[..] else { return date.into() };
@@ -62,7 +65,8 @@ mod tests {
         let (en, de) = (Say(Lang::En), Say(Lang::De));
         assert_eq!((en.date("2026-12-05"), de.date("2026-12-05")), ("5 Dec 2026".into(), "05.12.2026".into()));
         assert_eq!((en.left(5), de.left(200)), ("5 s left".into(), "noch 3 min".into()));
-        assert_eq!((en.ago(100, 200), de.ago(1, 3 * 86400)), ("today".into(), "vor 2 Tagen".into()));
+        assert_eq!((en.ago(100, 200), de.ago(1, 3 * 86400)), ("opened today".into(), "vor 2 Tagen geöffnet".into()));
+        assert_eq!((en.memory(7930), en.memory(512)), ("8 GB".into(), "512 MB".into()));
         assert_eq!(en.kind("newkind", "a thing").0, "Newkind");
     }
 }

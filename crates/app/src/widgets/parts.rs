@@ -4,8 +4,8 @@ use crate::{
     theme::{self, icons},
 };
 use egui::{
-    Align, Align2, Color32, CornerRadius, FontId, Frame, Galley, Layout, Margin, Rect, Response, RichText, Sense,
-    Stroke, TextEdit, Ui,
+    Align, Align2, Color32, CornerRadius, CursorIcon, FontId, Frame, Galley, Layout, Margin, Rect, Response, RichText,
+    Sense, Stroke, StrokeKind, TextEdit, Ui, UiBuilder,
     text::{LayoutJob, TextWrapping},
     vec2,
 };
@@ -103,6 +103,12 @@ pub fn progress(ui: &mut Ui, say: Say, job: &core::Job) -> bool {
     stop
 }
 
+pub fn lines(ui: &Ui, words: &str, font: FontId, color: Color32, width: f32, most: usize) -> Arc<Galley> {
+    let mut job = LayoutJob::simple(words.into(), font, color, width.max(10.0));
+    job.wrap.max_rows = most;
+    ui.painter().layout_job(job)
+}
+
 pub fn cut(ui: &Ui, words: &str, font: FontId, color: Color32, width: f32) -> Arc<Galley> {
     let mut job = LayoutJob::simple_singleline(words.into(), font, color);
     job.wrap = TextWrapping::truncate_at_width(width.max(10.0));
@@ -124,21 +130,41 @@ pub fn field_id(name: &str) -> egui::Id {
 pub fn field(ui: &mut Ui, sign: Option<&str>, words: &mut String, hint: &str, name: &str) -> Response {
     let id = field_id(name);
     let focus = ui.memory(|m| m.has_focus(id));
-    let line = if focus { theme::ACCENT } else { theme::LINE };
-    let frame = Frame::new().fill(theme::WELL).stroke(Stroke::new(1.0, line)).corner_radius(5);
-    let inside = frame.inner_margin(Margin::symmetric(10, 6)).show(ui, |ui| {
-        ui.horizontal(|ui| {
-            if let Some(sign) = sign {
-                icon(ui, sign, theme::body(15.0), theme::FAINT);
-            }
-            let edit = TextEdit::singleline(words).id(id).hint_text(hint).frame(Frame::NONE);
-            ui.add(edit.desired_width(ui.available_width()).char_limit(80))
-        })
-        .inner
-    });
+    let line = if focus { theme::ACCENT } else { theme::EDGE };
+    let (r, around) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::CLICK);
+    ui.painter().rect(r, 5.0, theme::WELL, Stroke::new(1.0, line), StrokeKind::Inside);
+    let mut inside = r.shrink2(vec2(11.0, 0.0));
+    if let Some(sign) = sign {
+        ui.painter().text(
+            r.left_center() + vec2(20.0, 0.0),
+            Align2::CENTER_CENTER,
+            sign,
+            theme::body(15.0),
+            theme::WEAK,
+        );
+        inside.min.x += 23.0;
+    }
+    let font = theme::body(13.5);
+    let high = ui.fonts_mut(|f| f.row_height(&font)) + ui.spacing().extra_text_line_spacing;
+    let inside = Rect::from_center_size(inside.center(), vec2(inside.width(), high));
+    let layout = Layout::left_to_right(Align::Min);
+    let edit = TextEdit::singleline(words).id(id).font(font).hint_text(hint).frame(Frame::NONE);
+    let edit = edit.desired_width(inside.width()).char_limit(80);
+    let resp = ui.new_child(UiBuilder::new().max_rect(inside).layout(layout)).add(edit);
+    if around.on_hover_cursor(CursorIcon::Text).clicked() {
+        resp.request_focus();
+    }
     let label = name.to_string();
     ui.ctx().accesskit_node_builder(id, |node| node.set_label(label));
-    inside.inner
+    resp
+}
+
+pub fn marks(ui: &mut Ui) {
+    let all = &mut ui.visuals_mut().widgets;
+    for look in [&mut all.inactive, &mut all.hovered] {
+        look.bg_fill = theme::WELL;
+        look.bg_stroke = Stroke::new(1.0, theme::WEAK);
+    }
 }
 
 pub fn fact(ui: &mut Ui, name: &str, value: &str) {

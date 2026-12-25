@@ -1,4 +1,4 @@
-use super::{buttons::ring, cut};
+use super::{buttons::ring, cut, lines};
 use crate::theme;
 use egui::{
     Align2, Color32, CornerRadius, CursorIcon, Rect, Response, Role, Sense, Stroke, StrokeKind, TextureHandle, Ui,
@@ -48,10 +48,7 @@ pub fn tile(ui: &mut Ui, wide: f32, t: &Tile) -> Response {
     let at = image.left_bottom() + vec2(12.0, 8.0);
     let title = cut(ui, t.title, theme::bold(13.5), theme::BRIGHT, wide - 24.0);
     ui.painter().galley(at, title, theme::BRIGHT);
-    let font = theme::body(11.5);
-    let mut job = egui::text::LayoutJob::simple(t.about.into(), font, theme::WEAK, wide - 24.0);
-    job.wrap.max_rows = 2;
-    let about = ui.painter().layout_job(job);
+    let about = lines(ui, t.about, theme::body(11.5), theme::WEAK, wide - 24.0, 2);
     ui.painter().galley(at + vec2(0.0, 20.0), about, theme::WEAK);
     ring(ui, &resp, r, 7.0);
     resp.on_hover_cursor(CursorIcon::PointingHand)

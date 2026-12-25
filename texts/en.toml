@@ -12,6 +12,7 @@ cancel = "Cancel"
 again = "Try again"
 back = "Back"
 more = "More"
+ctrl = "Ctrl"
 offline = "GitHub cannot be reached, so this list may be old."
 no_window = "The window of the Skald Hub cannot open, because this computer offers no OpenGL 3. An up-to-date driver for the graphics card usually helps.\n\nThe Hub also works without a window: skald-hub --help"
 
@@ -61,10 +62,10 @@ use = "Change version …"
 forget = "Take off the list"
 forget_tip = "The folder stays as it is"
 forgotten = "{title} is off the list. Its folder is still there"
-today = "today"
-yesterday = "yesterday"
-days = "{n} days ago"
-long_ago = "long ago"
+today = "opened today"
+yesterday = "opened yesterday"
+days = "opened {n} days ago"
+long_ago = "not opened for a long time"
 opened = "{title} opens in the editor"
 added = "{title} is on the list"
 
@@ -147,7 +148,11 @@ vulkan = "Vulkan"
 others = "Also in this PC"
 unknown = "not found"
 missing = "What the card lacks"
-get_driver = "Get the newest driver"
+get_driver = "Get the driver"
+where_linux = "For AMD and Intel it comes from the package manager, usually as mesa-vulkan-drivers. For NVIDIA it is part of the driver from NVIDIA."
+where_windows = "Windows often has it already: Settings, Windows Update, Advanced options, Optional updates. If not, it is on the website of the maker."
+which_maker = "Who made the graphics card?"
+more = "More about this"
 checked = "Checked with {by}"
 good = "3D and 2D games run here"
 copy = "Copy the details"
@@ -159,23 +164,33 @@ about = "The graphics card can do everything Skald needs."
 
 [pc.flat]
 title = "Yes, for games in 2D."
-about = "The graphics card cannot trace rays, and Skald needs that for 3D. The templates for 2D games work. A newer driver only helps if the card itself is newer than about 2020."
+about = "For 3D, Skald needs a graphics card with ray tracing, and this one has none. The templates for 2D games work. A newer driver only helps if the card itself is newer than about 2020."
+here = "This PC can only run games in 2D"
+short = "For 3D, Skald needs a graphics card with ray tracing. Choose a template in 2D for your new project."
 
 [pc.old_driver]
 title = "Not yet. The driver is too old."
 about = "Skald needs Vulkan 1.3, and this driver does not offer it. Install the newest driver, restart the PC and check again. If that changes nothing, the graphics card itself is too old."
+here = "The driver of your graphics card is too old"
+short = "Skald cannot draw anything yet. Install the newest driver and restart the PC."
 
 [pc.too_old]
 title = "No. This graphics card is too old."
 about = "It lacks things that Skald needs even for 2D. A newer driver can help, a newer graphics card certainly does."
+here = "The graphics card of this PC is too old"
+short = "Skald cannot draw with it. A newer driver only helps sometimes."
 
 [pc.no_vulkan]
-title = "Not yet. The driver for the graphics card is missing."
-about = "Skald draws with Vulkan, and Vulkan comes with the driver of the graphics card. Install the driver from the maker of the card, restart the PC and check again."
+title = "Not yet. No driver for the graphics card was found."
+about = "Without it Skald cannot draw anything. Install the driver, restart the PC and check again."
+here = "No driver for the graphics card was found"
+short = "Without it Skald cannot draw anything. Install the driver and restart the PC."
 
 [pc.software]
-title = "Not yet. Windows or Linux draws without the graphics card."
-about = "Only a slow replacement was found. That happens without a driver, in a virtual machine or over a remote connection. Install the driver of the graphics card and check again."
+title = "Not yet. No driver for the graphics card was found."
+about = "Without it the processor paints every picture itself, which is far too slow for games. Install the driver, restart the PC and check again. In a virtual machine or over a remote connection this is normal, because there is no graphics card there."
+here = "No driver for the graphics card was found"
+short = "Without it games do not run here, or far too slowly. Install the driver and restart the PC."
 
 [learn]
 title = "Learn"
@@ -208,7 +223,8 @@ keys_new = "New project"
 keys_add = "Add a folder"
 keys_refresh = "Look again"
 keys_back = "Close or go back"
-keys_move = "From one thing to the next, press it"
+keys_move = "To the next button"
+keys_press = "Press the button"
 
 [stage]
 prepare = "Preparing"
@@ -221,9 +237,9 @@ create = "Creating"
 remove = "Removing"
 
 [kind]
-arena = { title = "Arena", about = "A shooter for two teams, against bots or over the network" }
-cards = { title = "Cards", about = "A deck of cards against four foes, one after the other" }
-empty = { title = "Empty", about = "Ground, sky and one cube. For those who want to build it all" }
+arena = { title = "Arena shooter", about = "Two teams against each other, with bots or online" }
+cards = { title = "Card game", about = "Build your deck and beat four foes, one after the other" }
+empty = { title = "Empty project", about = "Ground, sky and one cube. For those who want to build it all" }
 factory = { title = "Factory", about = "Belts, arms and furnaces: machines that build things" }
 firstperson = { title = "First person", about = "Through your own eyes: doors, switches, running along walls" }
 football = { title = "Football", about = "Three against three in a cage, alone or together" }
@@ -235,13 +251,13 @@ racing = { title = "Racing", about = "Karts on a small course against four drive
 rhythm = { title = "Rhythm", about = "Play a song on four keys, every hit is a note" }
 rpg2d = { title = "Role-playing 2D", about = "A village, a vault below it, quests, a shop and a boss" }
 story = { title = "Story", about = "Somebody to talk to, choices, a quest and saving" }
-strategy = { title = "Strategy", about = "Send workers, gather ore, build towers, hold the core" }
+strategy = { title = "Real-time strategy", about = "Send workers, gather ore, build towers, hold the core" }
 survival = { title = "Survival", about = "Gather by day, sit by the fire, get through three nights" }
-tactics = { title = "Tactics", about = "Three against many, turn by turn on squares" }
+tactics = { title = "Turn-based tactics", about = "Three against many, turn by turn on squares" }
 thirdperson = { title = "Third person", about = "A figure seen from behind, a meadow, things to climb" }
 topdown = { title = "Top-down", about = "A yard at night from above, enemies in waves" }
 topdown2d = { title = "Top-down 2D", about = "Explore a meadow at dusk, fight slimes, find crystals" }
-town = { title = "Town", about = "Give people homes, bread and streets, and watch them live" }
+town = { title = "City builder", about = "Give people homes, bread and streets, and watch them live" }
 wildlife = { title = "Wildlife", about = "Hundreds of hares and their foxes: keep both alive" }
 
 [fail]

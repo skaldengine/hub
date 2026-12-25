@@ -33,6 +33,9 @@ impl Notices {
             self.0.remove(0);
         }
     }
+    pub fn none(&self) -> bool {
+        self.0.is_empty()
+    }
     pub fn close_last(&mut self) -> bool {
         self.0.pop().is_some()
     }
@@ -45,6 +48,7 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
         ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64((next - now).max(0.05)));
     }
     let (mut close, mut act) = (None, None);
+    let some = !w.notices.0.is_empty();
     for (i, n) in w.notices.0.iter().enumerate() {
         let (sign, color) =
             if n.good { (icons::CHECK_CIRCLE, theme::GOOD) } else { (icons::WARNING_CIRCLE, theme::BAD) };
@@ -68,7 +72,10 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
                 });
             });
         });
-        ui.add_space(4.0);
+        ui.add_space(2.0);
+    }
+    if some {
+        ui.add_space(14.0);
     }
     if let Some(i) = close {
         w.notices.0.remove(i);
