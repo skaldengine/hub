@@ -63,14 +63,34 @@ pub fn hold(ui: &mut Ui, [strip, logo]: [Rect; 2], button: f32) {
 pub fn edges(_: &Context, _: bool) {}
 
 fn take_over(window: HWND) {
-    let same = SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED;
     // SAFETY: the window is alive and belongs to this thread, and the procedure stays for as long as the program runs
     unsafe {
         let new = heard as unsafe extern "system" fn(HWND, u32, WPARAM, LPARAM) -> LRESULT;
         OLD.store(GetWindowLongPtrW(window, GWLP_WNDPROC), Relaxed);
         SetWindowLongPtrW(window, GWLP_WNDPROC, new as usize as isize);
-        SetWindowPos(window, null_mut(), 0, 0, 0, 0, same);
     }
+    without_bar(window);
+}
+
+fn without_bar(window: HWND) {
+    let how = SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED;
+    let [wide, high] = outside(window);
+    // SAFETY: the window is alive and belongs to this thread
+    unsafe {
+        SetWindowPos(window, null_mut(), 0, 0, wide, high - old_bar(window), how);
+    }
+}
+
+fn old_bar(window: HWND) -> i32 {
+    // SAFETY: both only read numbers of the system
+    unsafe { GetSystemMetricsForDpi(SM_CYCAPTION, GetDpiForWindow(window)) + border(window) }
+}
+
+fn outside(window: HWND) -> [i32; 2] {
+    let mut r = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+    // SAFETY: writes into the variable above and nowhere else
+    unsafe { GetWindowRect(window, &mut r) };
+    [r.right - r.left, r.bottom - r.top]
 }
 
 unsafe extern "system" fn heard(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
@@ -96,6 +116,21 @@ unsafe extern "system" fn heard(window: HWND, message: u32, w: WPARAM, l: LPARAM
                 }
                 said
             }
+        }
+        WM_GETMINMAXINFO => {
+            let said = usual();
+            // SAFETY: with this message the address leads to MINMAXINFO
+            unsafe { (*(l as *mut MINMAXINFO)).ptMinTrackSize.y -= old_bar(window) };
+            said
+        }
+        WM_DPICHANGED => {
+            let before = outside(window);
+            let said = usual();
+            // SAFETY: only asks for the state of the window
+            if outside(window) != before && unsafe { IsZoomed(window) } == 0 {
+                without_bar(window);
+            }
+            said
         }
         WM_NCHITTEST => match usual() {
             said if said == HTCLIENT as isize => where_is(window, l) as isize,

@@ -7,7 +7,20 @@ use windows_sys::{
 const SIZE: Shape = Shape { high: 36, logo_wide: 224, logo_high: 60, button: 46 };
 
 unsafe extern "system" fn plain(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
-    unsafe { DefWindowProcW(window, message, w, l) }
+    unsafe {
+        if message == WM_DPICHANGED {
+            let r = *(l as *const RECT);
+            let how = SWP_NOZORDER | SWP_NOACTIVATE;
+            SetWindowPos(window, null_mut(), r.left, r.top, r.right - r.left, r.bottom - r.top, how);
+            return 0;
+        }
+        DefWindowProcW(window, message, w, l)
+    }
+}
+
+fn inside(window: HWND) -> [i32; 2] {
+    let (_, r) = rects(window);
+    [r.right - r.left, r.bottom - r.top]
 }
 
 fn open() -> HWND {
@@ -54,7 +67,9 @@ fn a_window_with_our_bar_behaves_like_every_other() {
     assert!(!window.is_null());
     let all = [SIZE.high, SIZE.logo_wide, SIZE.logo_high, SIZE.button];
     SHAPE.iter().zip(all).for_each(|(to, v)| to.store(v, Relaxed));
+    let asked = inside(window);
     take_over(window);
+    assert_eq!(inside(window), asked, "the picture keeps the size that it was made for");
     let (outer, inner) = rects(window);
     assert_eq!(inner.top, outer.top, "nothing of the bar of Windows is left");
     assert!(inner.left > outer.left && inner.bottom < outer.bottom, "the edges for resizing stay");
@@ -95,5 +110,14 @@ fn a_window_with_our_bar_behaves_like_every_other() {
     assert!(!press(), "the same button brings the old size back");
     let (back, _) = rects(window);
     assert_eq!((back.left, back.top, back.right, back.bottom), (outer.left, outer.top, outer.right, outer.bottom));
+    let (wide, high) = (outer.right - outer.left, outer.bottom - outer.top);
+    let bar = 600 - high;
+    let wish = RECT { left: 40, top: 40, right: 40 + wide + 100, bottom: 40 + high + 50 + bar };
+    unsafe { SendMessageW(window, WM_DPICHANGED, 96 | 96 << 16, &raw const wish as isize) };
+    assert_eq!(inside(window), [asked[0] + 100, asked[1] + 50], "another monitor does not add the old bar again");
+    let before = inside(window);
+    let (now, _) = rects(window);
+    unsafe { SendMessageW(window, WM_DPICHANGED, 96 | 96 << 16, &raw const now as isize) };
+    assert_eq!(inside(window), before);
     unsafe { DestroyWindow(window) };
 }
