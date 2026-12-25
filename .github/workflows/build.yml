@@ -16,7 +16,7 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 env:
-  CARGO_TERM_COLOR: always
+  CARGO_TERM_COLOR: never
 jobs:
   build:
     strategy:
@@ -48,10 +48,10 @@ jobs:
         if: matrix.system == 'linux'
         run: cargo fmt --all --check && python3 scripts/check.py
       - name: Tests
-        run: cargo test --workspace --locked --no-fail-fast
+        run: cargo test --workspace --locked --no-fail-fast --keep-going
       - name: Lints
         if: always()
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        run: cargo clippy --workspace --all-targets --locked --keep-going -- -D warnings
       - name: Programs
         run: cargo build --release --workspace --locked
       - name: Package

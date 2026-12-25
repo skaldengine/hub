@@ -16,7 +16,7 @@ pub struct Hub {
     pub http: Http,
     pub free: fn(&Path) -> io::Result<u64>,
     pub pause: Duration,
-    server: Option<String>,
+    pub server: Option<String>,
 }
 
 impl Hub {
