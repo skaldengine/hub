@@ -74,6 +74,7 @@ fn nothing_installed(w: &mut Window, ui: &mut Ui) {
 
 enum Want {
     Open,
+    Switch(String),
     Install(String),
     Forget,
     Show,
@@ -83,7 +84,12 @@ enum Want {
 
 fn one(w: &mut Window, ui: &mut Ui, p: &Project) {
     let wish = p.path.to_string_lossy().into_owned();
-    let opening = w.work.find(|c| *c == Command::Open { project: wish.clone() }).is_some();
+    let mine = |project: &str| project == wish || p.path.file_name().is_some_and(|n| n.to_string_lossy() == *project);
+    let opening = w.work.find(|c| matches!(c, Command::Open { project } if mine(project))).is_some();
+    let changing = w.work.find(|c| matches!(c, Command::Use { project, .. } if mine(project))).is_some();
+    let own = w.data.own(p);
+    let misfit = p.here && p.ready && !w.data.runs(p);
+    let better = w.data.better(p).filter(|_| misfit);
     let lacks = p.version.clone().filter(|_| !p.ready);
     let installing = lacks.as_deref().and_then(|v| w.installing(v)).map(|t| t.job.clone());
     let offered = lacks.clone().filter(|v| {
@@ -94,15 +100,17 @@ fn one(w: &mut Window, ui: &mut Ui, p: &Project) {
     let look = row::Row {
         title: &p.title,
         path: &wish,
-        when: w.say.ago(p.opened, files::now()),
-        version: p.version.as_deref(),
+        when: if opening { w.say.t("projects.starting").into() } else { w.say.ago(p.opened, files::now()) },
+        version: own.as_deref(),
+        tip: own.as_ref().map(|v| w.say.f("projects.opens_with", &[("version", v)])).unwrap_or_default(),
         picture,
         trouble: match (&lacks, p.here) {
             (_, false) => Some(w.say.t("projects.gone").to_string()),
             (Some(v), _) => Some(w.say.f("projects.needs", &[("version", v)])),
+            _ if misfit && !opening => own.as_ref().map(|v| w.say.f("projects.misfit", &[("version", v)])),
             _ => None,
         },
-        opens: p.here && p.ready && !opening,
+        opens: p.here && p.ready && !opening && !changing,
     };
     let say = w.say;
     let want = row::show(ui, &look, |ui| {
@@ -117,6 +125,9 @@ fn one(w: &mut Window, ui: &mut Ui, p: &Project) {
                 entry(ui, icons::FOLDER_OPEN, "projects.show", Want::Show);
                 entry(ui, icons::ARCHIVE, "projects.backup", Want::Backup);
                 entry(ui, icons::SWAP, "projects.use", Want::Use);
+                if better.is_some() {
+                    entry(ui, icons::PLAY, "projects.open_anyway", Want::Open);
+                }
                 ui.separator();
             }
             entry(ui, icons::MINUS_CIRCLE, "projects.forget", Want::Forget);
@@ -124,6 +135,9 @@ fn one(w: &mut Window, ui: &mut Ui, p: &Project) {
         if opening {
             ui.spinner();
             widgets::text(ui, say.t("projects.opening"), theme::weak());
+        } else if changing {
+            ui.spinner();
+            widgets::text(ui, say.t("stage.convert"), theme::weak());
         } else if let Some(job) = &installing {
             let part = job.look().share().map(|s| format!(" · {} %", (s * 100.0) as u32)).unwrap_or_default();
             widgets::text(ui, format!("{}{part}", say.t(job.look().stage.key())), theme::accent_ink());
@@ -141,6 +155,11 @@ fn one(w: &mut Window, ui: &mut Ui, p: &Project) {
             if widgets::button(ui, Look::Plain, Some(icons::SWAP), say.t("projects.use")).clicked() {
                 want = Some(Want::Use);
             }
+        } else if let Some(v) = &better {
+            let words = say.f("projects.open_with", &[("version", v)]);
+            if widgets::button(ui, Look::Plain, Some(icons::SWAP), &words).clicked() {
+                want = Some(Want::Switch(v.clone()));
+            }
         } else {
             let on = p.ready;
             ui.add_enabled_ui(on, |ui| {
@@ -154,8 +173,13 @@ fn one(w: &mut Window, ui: &mut Ui, p: &Project) {
     ui.add_space(4.0);
     let ctx = ui.ctx().clone();
     let open = Command::Open { project: wish.clone() };
+    let switch = |v: String| Command::Use { project: wish.clone(), version: v };
     match want {
-        Some(row::Hit::Row) => w.start(&ctx, open),
+        Some(row::Hit::Row) => match better {
+            Some(v) => w.then(&ctx, switch(v), Some(open)),
+            None => w.start(&ctx, open),
+        },
+        Some(row::Hit::Inside(Want::Switch(v))) => w.then(&ctx, switch(v), Some(open)),
         Some(row::Hit::Inside(Want::Open)) => w.start(&ctx, open),
         Some(row::Hit::Inside(Want::Install(v))) => w.then(&ctx, Command::Install { version: v }, Some(open)),
         Some(row::Hit::Inside(Want::Forget)) => w.start(&ctx, Command::Forget { project: wish }),

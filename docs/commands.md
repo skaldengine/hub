@@ -12,12 +12,14 @@
 | `skald-hub projects` | The list of projects |
 | `skald-hub add FOLDER` | Puts a project on the list |
 | `skald-hub forget PROJECT` | Takes a project off the list. Its folder stays |
-| `skald-hub open PROJECT` | Opens a project in the editor, with its own version |
+| `skald-hub open PROJECT` | Opens a project in the editor, with its own version, and waits until the window is there. If the editor ends before that, the error says how and with which last words of its log. In Linux, where the window cannot be seen, it waits five seconds |
 | `skald-hub use PROJECT VERSION` | Gives a project another version, after a backup |
 | `skald-hub backup PROJECT` | Packs a project into a ZIP file |
 | `skald-hub doctor` | Says whether this computer can run Skald, 2D and 3D apart, and with which version |
 | `skald-hub update [--check]` | Updates the Hub itself |
 | `skald-hub settings [--language en\|de] [--appearance system\|light\|dark] [--projects FOLDER] [--check-updates true\|false]` | Shows the settings, or changes them |
+
+A project in the answers has a key `2d`: `true`, `false`, or `null` if its first scene could not be read. `version` is the one it opens with.
 
 `PROJECT` is a folder or the title of a project on the list. `skald-hub COMMAND --help` explains every argument.
 

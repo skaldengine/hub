@@ -2,7 +2,9 @@ use super::{game, same};
 use crate::{
     Hub,
     fail::{At, Fail, Result},
-    files, versions,
+    files,
+    releases::NIGHTLY,
+    versions,
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -24,6 +26,8 @@ pub struct Project {
     pub path: PathBuf,
     pub version: Option<String>,
     pub ready: bool,
+    #[serde(rename = "2d")]
+    pub flat: Option<bool>,
     pub here: bool,
     pub opened: u64,
     pub picture: Option<PathBuf>,
@@ -58,10 +62,21 @@ fn show(e: Entry, installed: &[versions::Installed]) -> Project {
     let here = e.path.join("game.toml").is_file();
     let game = game::read(&e.path);
     let folder = || e.path.file_name().map_or_else(|| "?".into(), |n| n.to_string_lossy().into_owned());
-    let version = game.engine.or(e.version);
+    let version = belongs(game.engine, e.version);
     let ready = version.as_ref().map_or(!installed.is_empty(), |v| installed.iter().any(|i| i.id == *v));
     let picture = if here { game::picture(&e.path) } else { None };
-    Project { title: game.title.unwrap_or_else(folder), version, ready, here, opened: e.opened, picture, path: e.path }
+    let (title, flat) = (game.title.unwrap_or_else(folder), game.flat);
+    Project { title, version, ready, flat, here, opened: e.opened, picture, path: e.path }
+}
+
+fn belongs(told: Option<String>, noted: Option<String>) -> Option<String> {
+    match told {
+        Some(v) if game::refuses_engine(&v) => {
+            noted.filter(|n| !game::refuses_engine(n)).or_else(|| Some(NIGHTLY.into()))
+        }
+        None => noted,
+        told => told,
+    }
 }
 
 pub fn list(hub: &Hub) -> Vec<Project> {

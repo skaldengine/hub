@@ -1,5 +1,6 @@
 use crate::{
-    Window,
+    Dialog, Window,
+    say::Say,
     theme::{self, icons},
     widgets::{self, Look},
 };
@@ -11,14 +12,36 @@ use std::path::PathBuf;
 pub enum Act {
     Again(Command, Option<Command>),
     Show(PathBuf),
+    Log(PathBuf),
+    Change(PathBuf),
     Page(String),
+}
+
+impl Act {
+    fn key(&self) -> &'static str {
+        match self {
+            Act::Again(..) => "app.again",
+            Act::Show(_) => "projects.backup_show",
+            Act::Log(_) => "projects.show_log",
+            Act::Change(_) => "projects.use",
+            Act::Page(_) => "update.by_hand",
+        }
+    }
+    fn icon(&self) -> &'static str {
+        match self {
+            Act::Again(..) => icons::ARROW_CLOCKWISE,
+            Act::Show(_) | Act::Page(_) => icons::FOLDER_OPEN,
+            Act::Log(_) => icons::FILE_TEXT,
+            Act::Change(_) => icons::SWAP,
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
 pub struct Notice {
     pub good: bool,
     pub text: String,
-    pub act: Option<Act>,
+    pub acts: Vec<Act>,
     pub until: Option<f64>,
 }
 
@@ -35,6 +58,12 @@ impl Notices {
     }
     pub fn trouble(&self) -> bool {
         self.0.iter().any(|n| !n.good)
+    }
+    pub fn forget_editor(&mut self) {
+        self.0.retain(|n| !n.acts.iter().any(|a| matches!(a, Act::Log(_))));
+    }
+    pub fn forget_news(&mut self) {
+        self.0.retain(|n| !n.good);
     }
     pub fn close_last(&mut self) -> bool {
         self.0.pop().is_some()
@@ -69,26 +98,23 @@ fn draw(w: &mut Window, ui: &mut Ui, good: bool) {
     for (i, n) in w.notices.0.iter().enumerate().filter(|(_, n)| n.good == good) {
         let (sign, color) =
             if good { (icons::CHECK_CIRCLE, theme::good()) } else { (icons::WARNING_CIRCLE, theme::bad()) };
-        widgets::note(ui, sign, color, |ui| {
+        let first = |ui: &mut Ui| {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if widgets::icon_button(ui, icons::X, w.say.t("app.close")).clicked() {
                     close = Some(i);
                 }
-                if let Some(a) = &n.act {
-                    let key = match a {
-                        Act::Again(..) => "app.again",
-                        Act::Show(_) => "projects.backup_show",
-                        Act::Page(_) => "update.by_hand",
-                    };
-                    if widgets::button(ui, Look::Plain, None, w.say.t(key)).clicked() {
-                        (act, close) = (Some(a.clone()), Some(i));
-                    }
+                if let [one] = n.acts.as_slice()
+                    && widgets::button(ui, Look::Plain, None, w.say.t(one.key())).clicked()
+                {
+                    (act, close) = (Some(one.clone()), Some(i));
                 }
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                     ui.add(egui::Label::new(RichText::new(&n.text).color(theme::bright())).wrap().selectable(!n.good));
                 });
             });
-        });
+        };
+        let more = widgets::note_with(ui, sign, color, first, |ui| buttons(w.say, ui, &n.acts));
+        act = act.or(more);
     }
     if let Some(i) = close {
         w.notices.0.remove(i);
@@ -96,9 +122,32 @@ fn draw(w: &mut Window, ui: &mut Ui, good: bool) {
     match act {
         Some(Act::Again(command, then)) => w.then(ui.ctx(), command, then),
         Some(Act::Show(file)) => reveal(&file),
+        Some(Act::Log(file)) => drop(open::that_detached(file)),
+        Some(Act::Change(path)) => {
+            let project = w.data.projects.iter().flatten().find(|p| p.path == path);
+            w.dialog = project.map(|p| Dialog::change(p, &w.data));
+        }
         Some(Act::Page(url)) => ui.ctx().open_url(OpenUrl::new_tab(url)),
         None => {}
     }
+}
+
+fn buttons(say: Say, ui: &mut Ui, acts: &[Act]) -> Option<Act> {
+    if acts.len() < 2 {
+        return None;
+    }
+    ui.add_space(4.0);
+    let pressed = ui.horizontal(|ui| {
+        ui.add_space(26.0);
+        let mut pressed = None;
+        for a in acts {
+            if widgets::button(ui, Look::Plain, Some(a.icon()), say.t(a.key())).clicked() {
+                pressed = Some(a.clone());
+            }
+        }
+        pressed
+    });
+    pressed.inner
 }
 
 pub fn reveal(path: &std::path::Path) {

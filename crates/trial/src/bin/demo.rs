@@ -60,6 +60,7 @@ fn main() {
     demo.take(&full, "change", &["--page", "projects", "--dialog", "use"]);
     demo.take(&full, "change-small", &["--page", "projects", "--dialog", "use", "--size", SMALL]);
     demo.take(&full, "news", &["--page", "projects", "--also", "backup kart-night"]);
+    opening(&demo, &full);
     fs::remove_dir_all(projects::find(&full.hub, "old-cave").unwrap().path).unwrap();
     versions::remove(&full.hub, "0.2.0", &skald_hub_core::Job::default()).unwrap();
     let all = versions::list(&full.hub, true).available;
@@ -76,12 +77,27 @@ fn main() {
     weak(&demo, &place.join("weak"));
 }
 
+fn opening(demo: &Demo, s: &Stage) {
+    let v = versions::find(&s.hub, "0.2.0").unwrap();
+    let mark = |name: &str| v.folder.join(name);
+    let open = ["--page", "projects", "--also", "open old-cave"];
+    fs::write(mark("editor-waits"), "6").unwrap();
+    demo.take(s, "starting", &[&open[..], &["--after", "2500"]].concat());
+    fs::remove_file(mark("editor-waits")).unwrap();
+    s.close(&v);
+    fs::write(mark("editor-fails"), "0.5").unwrap();
+    demo.take(s, "did-not-open", &open);
+    demo.take(s, "did-not-open-small", &[&open[..], &["--size", SMALL]].concat());
+    fs::remove_file(mark("editor-fails")).unwrap();
+}
+
 fn weak(demo: &Demo, dir: &Path) {
     let mut s = Stage::at(dir.into()).keep();
     s.publish(Release::on("v0.2.1", &laptop("1.3.267", &FOR_3D, &FOR_2D)));
     versions::list(&s.hub, true);
     s.install("0.2.1");
     demo.take(&s, "weak-welcome", &["--page", "projects"]);
+    let home = s.dir.join("other games");
     for page in ["pc", "new", "versions"] {
         demo.take(&s, &format!("weak-{page}"), &["--page", page]);
         demo.take(&s, &format!("weak-{page}-small"), &["--page", page, "--size", SMALL]);
@@ -91,6 +107,12 @@ fn weak(demo: &Demo, dir: &Path) {
     demo.take(&s, "weak-offer-pc", &["--page", "pc"]);
     demo.take(&s, "weak-offer-welcome", &["--page", "projects"]);
     s.install("0.3.0");
+    let two = [("old-cave", "platformer2d", "0.2.1"), ("small-cave", "platformer2d", "0.3.0")];
+    for (name, kind, version) in two {
+        project(&s, &home, name, kind, version);
+    }
+    demo.take(&s, "weak-2d-projects", &["--page", "projects"]);
+    demo.take(&s, "weak-2d-projects-small", &["--page", "projects", "--size", SMALL]);
     for page in ["pc", "new", "versions"] {
         demo.take(&s, &format!("weak-2d-{page}"), &["--page", page]);
     }
@@ -118,7 +140,7 @@ fn project(s: &Stage, home: &Path, name: &str, kind: &str, version: &str) {
     };
     let made = projects::create(&s.hub, &new, &skald_hub_core::Job::default()).unwrap();
     let title = name.replace('-', " ").split(' ').map(|w| w[..1].to_uppercase() + &w[1..]).collect::<Vec<_>>();
-    fs::write(made.path.join("game.toml"), format!("title = \"{}\"\n", title.join(" "))).unwrap();
+    fs::write(made.path.join("game.toml"), format!("title = \"{}\"\nstart = \"start\"\n", title.join(" "))).unwrap();
     let scenes = made.path.join("cache/editor").join(name).join("scenes");
     fs::create_dir_all(&scenes).unwrap();
     let kinds = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/kinds");

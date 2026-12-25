@@ -179,15 +179,28 @@ pub fn fact(ui: &mut Ui, name: &str, value: &str) {
 }
 
 pub fn note(ui: &mut Ui, sign: &str, color: Color32, add: impl FnOnce(&mut Ui)) {
+    note_with(ui, sign, color, add, |_| ());
+}
+
+pub fn note_with<R>(
+    ui: &mut Ui,
+    sign: &str,
+    color: Color32,
+    add: impl FnOnce(&mut Ui),
+    below: impl FnOnce(&mut Ui) -> R,
+) -> R {
     let frame = Frame::new().fill(theme::raised()).stroke(Stroke::new(1.0, theme::line()));
     let frame = frame.corner_radius(CornerRadius::same(8)).inner_margin(Margin::symmetric(14, 9));
-    frame.show(ui, |ui| {
-        ui.set_width(ui.available_width());
-        ui.horizontal(|ui| {
-            icon(ui, sign, theme::solid(18.0), color);
-            add(ui);
-        });
-    });
+    frame
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                icon(ui, sign, theme::solid(18.0), color);
+                add(ui);
+            });
+            below(ui)
+        })
+        .inner
 }
 
 pub fn menu(ui: &mut Ui, tip: &str, add: impl FnOnce(&mut Ui)) {

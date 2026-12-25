@@ -47,6 +47,30 @@ pub struct Data {
     pub settings: Settings,
 }
 
+impl Data {
+    fn able(&self, version: &str) -> Able {
+        match &self.report {
+            Some(Ok(r)) => r.able(version),
+            _ => Able { flat: true, solid: true },
+        }
+    }
+    fn fits(&self, p: &Project, version: &str) -> bool {
+        let able = self.able(version);
+        if p.flat == Some(false) { able.solid } else { able.flat }
+    }
+    pub fn own(&self, p: &Project) -> Option<String> {
+        p.version.clone().or_else(|| self.versions.installed.first().map(|v| v.id.clone()))
+    }
+    pub fn runs(&self, p: &Project) -> bool {
+        self.own(p).is_none_or(|v| self.fits(p, &v))
+    }
+    pub fn better(&self, p: &Project) -> Option<String> {
+        let own = self.own(p);
+        let mut others = self.versions.installed.iter().filter(|v| own.as_ref() != Some(&v.id));
+        others.find(|v| self.fits(p, &v.id)).map(|v| v.id.clone())
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum For {
     Add,
@@ -103,13 +127,13 @@ impl Window {
         self.then(ctx, command, None);
     }
     pub fn then(&mut self, ctx: &Context, command: Command, then: Option<Command>) {
+        if matches!(command, Command::Open { .. }) {
+            self.notices.forget_editor();
+        }
         self.work.start(ctx, &self.hub, command, then);
     }
     pub fn able(&self, version: &str) -> Able {
-        match &self.data.report {
-            Some(Ok(r)) => r.able(version),
-            _ => Able { flat: true, solid: true },
-        }
+        self.data.able(version)
     }
     pub(crate) fn know(&mut self, versions: Versions) {
         self.data.versions = versions;
@@ -194,6 +218,9 @@ impl Window {
         }
         for done in self.work.done() {
             self.take(&ctx, done);
+        }
+        for e in self.work.late() {
+            self.fell(&ctx, &e);
         }
         self.picked(&ctx);
         let focused = ctx.input(|i| i.focused);

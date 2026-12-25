@@ -1,4 +1,7 @@
-use crate::fail::{Fail, Result};
+use crate::{
+    editor::Editor,
+    fail::{Fail, Result},
+};
 use serde::Serialize;
 use std::{
     sync::{
@@ -19,6 +22,7 @@ pub enum Stage {
     Backup,
     Convert,
     Create,
+    Start,
     Remove,
 }
 
@@ -32,6 +36,7 @@ impl Stage {
             Stage::Backup => "stage.backup",
             Stage::Convert => "stage.convert",
             Stage::Create => "stage.create",
+            Stage::Start => "stage.start",
             Stage::Remove => "stage.remove",
         }
     }
@@ -50,6 +55,7 @@ pub struct Job {
     state: Mutex<State>,
     done: AtomicU64,
     stop: AtomicBool,
+    editor: Mutex<Option<Editor>>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -79,6 +85,12 @@ impl Job {
     pub fn set(&self, bytes: u64) {
         self.done.store(bytes, Relaxed);
         self.state.lock().unwrap().last = None;
+    }
+    pub fn keep(&self, editor: Editor) {
+        *self.editor.lock().unwrap() = Some(editor);
+    }
+    pub fn kept(&self) -> Option<Editor> {
+        self.editor.lock().unwrap().take()
     }
     pub fn stop(&self) {
         self.stop.store(true, Relaxed);

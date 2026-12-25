@@ -4,7 +4,7 @@ use crate::{
     say::Say,
     work::Done,
 };
-use egui::{Context, ViewportCommand};
+use egui::{Context, UserAttentionType, ViewportCommand};
 use skald_hub_core::{
     Answer, Command, Fail,
     update::Update,
@@ -133,19 +133,31 @@ impl Window {
             }
             Command::Update { check: false } if e.code == "no_setup_here" => {
                 let page = self.data.update.as_ref().and_then(|u| u.notes.clone());
-                let act = page.map(Act::Page);
-                self.notices.add(Notice { good: false, text: e.say(self.say.0), act, until: None });
+                let acts = page.map(Act::Page).into_iter().collect();
+                self.notices.add(Notice { good: false, text: e.say(self.say.0), acts, until: None });
                 return;
             }
             _ => {}
         }
-        let act = Some(Act::Again(command, then));
-        self.notices.add(Notice { good: false, text: e.say(self.say.0), act, until: None });
+        if e.code.starts_with("editor_") {
+            self.fell(ctx, &e);
+            return;
+        }
+        let acts = vec![Act::Again(command, then)];
+        self.notices.add(Notice { good: false, text: e.say(self.say.0), acts, until: None });
+    }
+    pub(crate) fn fell(&mut self, ctx: &Context, e: &Fail) {
+        let log = e.value("log").map(|l| Act::Log(l.into()));
+        let change = e.value("project").map(|p| Act::Change(p.into()));
+        let acts = log.into_iter().chain(change).collect();
+        self.notices.forget_news();
+        self.notices.add(Notice { good: false, text: e.say(self.say.0), acts, until: None });
+        ctx.send_viewport_cmd(ViewportCommand::RequestUserAttention(UserAttentionType::Informational));
     }
     pub(crate) fn tell(&mut self, ctx: &Context, text: String, act: Option<Act>) {
         let long = if act.is_some() { 14.0 } else { 6.0 };
         let until = Some(ctx.input(|i| i.time) + long);
-        self.notices.add(Notice { good: true, text, act, until });
+        self.notices.add(Notice { good: true, text, acts: act.into_iter().collect(), until });
     }
 }
 

@@ -29,8 +29,9 @@ fn an_agent_can_do_everything_without_a_window() {
     assert!(Path::new(&path).join("game.toml").is_file());
     assert_eq!(good(&["projects"])["projects"][0]["version"], "0.2.0");
     assert_eq!(good(&["open", "mygame"])["opened"]["title"], "mygame");
+    s.close(&skald_hub_core::versions::find(&s.hub, "0.2.0").unwrap());
     assert_eq!(good(&["use", "mygame", "0.2.1"])["changed"]["before"], "0.2.0");
-    assert_eq!(good(&["backup", "mygame"])["backup"]["files"], 3);
+    assert_eq!(good(&["backup", "mygame"])["backup"]["files"], 4);
     assert_eq!(good(&["doctor"])["3d"]["runs"], "yes");
     assert_eq!(good(&["update", "--check"])["current"], skald_hub_core::VERSION);
     assert_eq!(good(&["settings", "--language", "de"])["language"], "de");

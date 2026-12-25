@@ -1,4 +1,11 @@
-use std::{env, fs, path::Path, process::exit, time::Duration};
+mod window;
+
+use std::{
+    env, fs,
+    path::Path,
+    process::exit,
+    time::{Duration, Instant},
+};
 
 const KINDS: [(&str, &str); 6] = [
     ("thirdperson", "a figure seen from behind, a meadow between mountains, things to climb"),
@@ -26,27 +33,63 @@ fn main() {
             println!("Create a new game\n\nKinds of games:");
             KINDS.iter().for_each(|(name, about)| println!("  {name:12} {about}"));
         }
-        ["new", name, rest @ ..] => new(name, rest),
+        ["new", name, rest @ ..] => new(&own, name, rest),
         ["doctor"] if has("no-doctor") => fail("no device"),
         ["doctor"] => println!("{}", fs::read_to_string(own.join("doctor.json")).unwrap()),
         ["--game", project, "upgrade"] if has("upgrade-fails") => fail(&format!("{project} is too odd")),
         ["--game", project, "upgrade"] => fs::write(Path::new(project).join("upgraded.txt"), "yes").unwrap(),
-        ["--game", _, "edit", "--alone"] if has("editor-fails") => fail("no graphics card for 3D"),
-        ["--game", project, "edit", "--alone"] => {
-            fs::write(Path::new(project).join("edited.txt"), own.display().to_string()).unwrap();
-        }
+        ["--game", project, "edit", "--alone"] => edit(&own, Path::new(project)),
         other => fail(&format!("unknown {other:?}")),
     }
 }
 
-fn new(name: &str, rest: &[&str]) {
+fn edit(own: &Path, project: &Path) {
+    fs::write(project.join("edited.txt"), own.display().to_string()).unwrap();
+    let wish = |name: &str| {
+        let text = fs::read_to_string(own.join(name)).ok()?;
+        std::thread::sleep(Duration::from_secs_f32(text.trim().parse().unwrap_or(0.0)));
+        Some(())
+    };
+    if wish("editor-fails").is_some() {
+        fail("no graphics card for 3D");
+    }
+    if wish("editor-crashes").is_some() {
+        eprintln!("loading the scene start");
+        crash();
+    }
+    if wish("editor-quits").is_some() {
+        return;
+    }
+    wish("editor-waits");
+    window::open();
+    let started = Instant::now();
+    let on = || !own.join("close").exists() && own.join("doctor.json").exists();
+    while on() && started.elapsed() < Duration::from_secs(30) {
+        window::breathe();
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+fn crash() -> ! {
+    if cfg!(windows) {
+        exit(0xC000_0005_u32 as i32);
+    }
+    std::process::abort();
+}
+
+fn new(own: &Path, name: &str, rest: &[&str]) {
     let kind = if let ["--kind", kind] = rest { kind } else { "thirdperson" };
     if !KINDS.iter().any(|k| k.0 == kind) {
         fail(&format!("there is no kind '{kind}'"));
     }
     let to = env::current_dir().unwrap().join(name);
     fs::create_dir(&to).unwrap();
-    fs::write(to.join("game.toml"), format!("title = \"{name}\"\n")).unwrap();
+    let engine = fs::read_to_string(own.join("writes-engine")).map(|v| format!("engine = \"{v}\"\n"));
+    let game = format!("title = \"{name}\"\nstart = \"start\"\n{}", engine.unwrap_or_default());
+    fs::write(to.join("game.toml"), game).unwrap();
+    fs::create_dir(to.join("scenes")).unwrap();
+    let scene = if kind.ends_with("2d") { "[canvas]\n" } else { "[env]\n" };
+    fs::write(to.join("scenes/start.toml"), scene).unwrap();
     fs::write(to.join("kind.txt"), kind).unwrap();
 }
 

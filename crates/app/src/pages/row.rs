@@ -11,6 +11,7 @@ pub struct Row<'a> {
     pub path: &'a str,
     pub when: String,
     pub version: Option<&'a str>,
+    pub tip: String,
     pub picture: Option<TextureHandle>,
     pub trouble: Option<String>,
     pub opens: bool,
@@ -38,7 +39,7 @@ pub fn show<T>(ui: &mut Ui, row: &Row, buttons: impl FnOnce(&mut Ui) -> Option<T
     let hit = buttons(&mut inside);
     if let Some(v) = row.version.filter(|_| row.trouble.is_none()) {
         inside.add_space(4.0);
-        widgets::badge(&mut inside, v, theme::weak());
+        widgets::badge(&mut inside, &format!("Skald {v}"), theme::weak()).on_hover_text(&row.tip);
     }
 
     let at = picture.right_top() + vec2(16.0, 0.0);

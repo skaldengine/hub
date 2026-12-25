@@ -15,8 +15,9 @@ pub enum Dialog {
 
 impl Dialog {
     pub fn change(p: &Project, data: &Data) -> Self {
-        let other = data.versions.installed.iter().find(|v| p.version.as_ref() != Some(&v.id));
-        Dialog::Change(p.clone(), other.map(|v| v.id.clone()))
+        let other = || data.versions.installed.iter().find(|v| p.version.as_ref() != Some(&v.id));
+        let choice = data.better(p).or_else(|| other().map(|v| v.id.clone()));
+        Dialog::Change(p.clone(), choice)
     }
 }
 

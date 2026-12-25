@@ -66,7 +66,7 @@ pub enum Command {
         #[arg(long)]
         open: bool,
     },
-    /// Open a project in the editor, with the version that belongs to it
+    /// Open a project in the editor, with the version that belongs to it. Waits until the window is there
     Open {
         /// Folder or title
         project: String,
@@ -146,12 +146,12 @@ pub fn run(hub: &Hub, command: &Command, job: &Job) -> Result<Answer> {
             let new = New { name: name.clone(), kind: kind.clone(), folder: folder.clone(), version: version.clone() };
             let made = projects::create(hub, &new, job)?;
             if *open {
-                Answer::Opened(projects::open(hub, &made.path.to_string_lossy())?)
+                Answer::Opened(projects::open(hub, &made.path.to_string_lossy(), job)?)
             } else {
                 Answer::Created(made)
             }
         }
-        Command::Open { project } => Answer::Opened(projects::open(hub, project)?),
+        Command::Open { project } => Answer::Opened(projects::open(hub, project, job)?),
         Command::Use { project, version } => Answer::Changed(Box::new(projects::change(hub, project, version, job)?)),
         Command::Backup { project } => Answer::Backup(projects::back_up(hub, project, job)?),
         Command::Doctor => Answer::Report(Box::new(card::report(hub))),

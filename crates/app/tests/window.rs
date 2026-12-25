@@ -38,7 +38,12 @@ fn a_beginner_gets_from_nothing_to_an_open_project() {
     let all = projects::list(&s.hub);
     assert_eq!((all.len(), all[0].title.as_str(), all[0].version.as_deref()), (1, "my-game", Some("0.2.1")));
     assert_eq!(std::fs::read_to_string(all[0].path.join("kind.txt")).unwrap(), "racing");
-    assert!(all[0].path.join("edited.txt").is_file());
+    let edited = all[0].path.join("edited.txt");
+    let started = std::time::Instant::now();
+    while !edited.is_file() {
+        assert!(started.elapsed().as_secs() < 20, "the editor never started");
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
 }
 
 fn tab_to(h: &mut help::Test, name: &str) {

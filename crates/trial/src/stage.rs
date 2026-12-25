@@ -1,11 +1,11 @@
 use crate::{Item, Server, hex, pack};
 use serde_json::{Value, json};
-use skald_hub_core::{Hub, SYSTEM, versions::Installed};
+use skald_hub_core::{Hub, SYSTEM, busy, editor::Eyes, versions, versions::Installed};
 use std::{
     fs,
     path::{Path, PathBuf},
     process::{Child, Command},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 pub const RELEASES: &str = "/repos/skaldengine/skald/releases";
@@ -123,7 +123,8 @@ impl Stage {
         self
     }
     pub fn hub_at(home: &Path, server: &Server) -> Hub {
-        Hub { pause: Duration::from_millis(1), ..Hub::at(home.into(), Some(server.url.clone())) }
+        let eyes = Eyes { window: |_| None, blind: Duration::from_secs(1), ..Eyes::default() };
+        Hub { pause: Duration::from_millis(1), eyes, ..Hub::at(home.into(), Some(server.url.clone())) }
     }
     pub fn with(name: &str, tags: &[&str]) -> Self {
         let mut stage = Self::new(name);
@@ -150,6 +151,17 @@ impl Stage {
     }
     pub fn install(&self, id: &str) -> Installed {
         skald_hub_core::versions::install(&self.hub, id, &skald_hub_core::Job::default()).unwrap()
+    }
+    pub fn close(&self, v: &Installed) {
+        let mark = v.folder.join("close");
+        fs::write(&mark, "").unwrap();
+        let program = versions::program(&v.folder);
+        let started = Instant::now();
+        while busy::runs(&program) {
+            assert!(started.elapsed() < Duration::from_secs(20), "the editor that only pretends does not close");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        fs::remove_file(mark).unwrap();
     }
     pub fn game(&self, name: &str, more: &str) -> PathBuf {
         let folder = self.dir.join("games here").join(name);
