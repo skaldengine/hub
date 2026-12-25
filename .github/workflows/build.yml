@@ -48,7 +48,7 @@ jobs:
         if: matrix.system == 'linux'
         run: cargo fmt --all --check && python3 scripts/check.py
       - name: Tests
-        run: cargo test --workspace --locked --no-fail-fast --keep-going
+        run: cargo test --workspace --locked --no-fail-fast
       - name: Lints
         if: always()
         run: cargo clippy --workspace --all-targets --locked --keep-going -- -D warnings
