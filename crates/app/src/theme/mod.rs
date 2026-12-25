@@ -80,7 +80,6 @@ fn visuals(mut v: Visuals, p: &Palette, dark: u8) -> Visuals {
     v.hyperlink_color = p.link;
     v.faint_bg_color = p.stripe;
     v.extreme_bg_color = p.well;
-    v.code_bg_color = p.well;
     v.text_edit_bg_color = Some(p.well);
     v.warn_fg_color = p.warn;
     v.error_fg_color = p.bad;
