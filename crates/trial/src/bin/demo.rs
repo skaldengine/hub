@@ -47,6 +47,7 @@ fn main() {
     demo.take(&full, "remove", &["--page", "versions", "--dialog", "remove"]);
     demo.take(&full, "change", &["--page", "projects", "--dialog", "use"]);
     demo.take(&full, "change-small", &["--page", "projects", "--dialog", "use", "--size", "820x560"]);
+    demo.take(&full, "news", &["--page", "projects", "--also", "backup kart-night"]);
     fs::remove_dir_all(projects::find(&full.hub, "old-cave").unwrap().path).unwrap();
     versions::remove(&full.hub, "0.2.0", &skald_hub_core::Job::default()).unwrap();
     let all = versions::list(&full.hub, true).available;
@@ -55,7 +56,7 @@ fn main() {
     demo.take(&full, "trouble", &["--page", "projects", "--also", "install 0.2.0"]);
     demo.take(&full, "trouble-small", &["--page", "projects", "--also", "install 0.2.0", "--size", "820x560"]);
     full.server.url = "http://127.0.0.1:9".into();
-    demo.take(&full, "offline", &["--page", "versions"]);
+    demo.take(&full, "offline", &["--page", "versions", "--also", "list --refresh"]);
 }
 
 fn stage(dir: &Path) -> Stage {

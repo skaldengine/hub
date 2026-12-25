@@ -166,14 +166,20 @@ fn every_page_shows_in_both_languages_and_small() {
 #[test]
 fn nothing_is_cut_off_at_the_right_edge() {
     let s = Stage::with("edge", &["v0.2.1"]);
-    for size in [vec2(820.0, 560.0), vec2(1080.0, 720.0)] {
-        let mut h = open(&s, size);
-        for lang in [Lang::En, Lang::De] {
-            h.state_mut().speak(lang);
-            h.state_mut().go(Page::Learn);
+    let mut h = open(&s, vec2(820.0, 560.0));
+    let nobody = skald_hub_core::card::judge(vec![], vec![], "test".into());
+    h.state_mut().data.report = Some(Ok(nobody));
+    for lang in [Lang::En, Lang::De] {
+        h.state_mut().speak(lang);
+        for page in [Page::Projects, Page::Versions, Page::Pc, Page::Learn, Page::Settings] {
+            h.state_mut().go(page);
             settle(&mut h);
-            let edges: Vec<f32> = h.query_all_by_role(Role::Link).map(|n| n.rect().right()).collect();
-            assert!(edges.len() > 10 && edges.iter().all(|x| *x < size.x - 30.0), "{edges:?}");
+            for role in [Role::Link, Role::Button, Role::Label] {
+                for node in h.query_all_by_role(role) {
+                    let edge = node.rect().right();
+                    assert!(edge < 790.0, "{page:?} {lang:?}: {edge} {node:?}");
+                }
+            }
         }
     }
 }
@@ -185,8 +191,10 @@ fn the_settings_say_that_the_hub_is_new_only_when_asked() {
     h.state_mut().go(Page::Settings);
     settle(&mut h);
     assert!(h.query_by_label("The Hub is up to date").is_none());
+    let before = h.get_by_label("Look for updates").rect();
     click(&mut h, "Look for updates");
     h.get_by_label("The Hub is up to date");
+    assert_eq!(h.get_by_label("Look for updates").rect(), before, "news must not move what somebody is about to click");
 }
 
 #[test]

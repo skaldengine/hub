@@ -32,6 +32,7 @@ fn style() -> Style {
     p.menu_spacing = 3.0;
     p.interact_size = vec2(30.0, 30.0);
     p.icon_width = 18.0;
+    p.icon_spacing = 9.0;
     p.icon_width_inner = 10.0;
     p.combo_width = 60.0;
     p.combo_height = 320.0;

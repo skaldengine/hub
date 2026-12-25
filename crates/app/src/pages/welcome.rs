@@ -141,7 +141,7 @@ fn computer(w: &mut Window, ui: &mut Ui) {
                 ui.label(RichText::new(w.say.t(&key("here"))).font(theme::bold(16.0)).color(color));
                 ui.label(RichText::new(w.say.t(&key("short"))).color(theme::TEXT));
                 ui.add_space(4.0);
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     super::pc::drivers(w, ui, &r);
                     if widgets::link(ui, w.say.t("pc.more")).clicked() {
                         w.go(Page::Pc);

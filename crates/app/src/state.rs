@@ -1,6 +1,6 @@
 use crate::{
     Dialog, Form, keys,
-    notices::Notices,
+    notices::{self, Notices},
     pages,
     pictures::Pictures,
     say::Say,
@@ -177,13 +177,13 @@ impl Window {
             keys::handle(self, &ctx);
         }
         let frame = Frame::new().fill(theme::GAP).inner_margin(Margin::symmetric(12, 16));
-        Panel::left("side").exact_size(224.0).resizable(false).show_separator_line(false).frame(frame).show(ui, |ui| {
-            side::show(self, ui);
-        });
+        let panel = Panel::left("side").exact_size(side::WIDE).resizable(false).show_separator_line(false);
+        panel.frame(frame).show(ui, |ui| side::show(self, ui));
         let frame = Frame::new().fill(theme::PANEL);
         CentralPanel::default().frame(frame).show(ui, |ui| {
             pages::show(self, ui);
         });
+        notices::news(self, &ctx);
         crate::dialogs::show(self, &ctx);
     }
     pub fn close(&self) {

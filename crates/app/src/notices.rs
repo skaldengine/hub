@@ -3,7 +3,7 @@ use crate::{
     theme::{self, icons},
     widgets::{self, Look},
 };
-use egui::{Align, Layout, OpenUrl, RichText, Ui};
+use egui::{Align, Align2, Area, Context, Frame, Id, Layout, OpenUrl, Order, RichText, Shadow, Ui, vec2};
 use skald_hub_core::Command;
 use std::path::PathBuf;
 
@@ -33,25 +33,41 @@ impl Notices {
             self.0.remove(0);
         }
     }
-    pub fn none(&self) -> bool {
-        self.0.is_empty()
+    pub fn trouble(&self) -> bool {
+        self.0.iter().any(|n| !n.good)
     }
     pub fn close_last(&mut self) -> bool {
         self.0.pop().is_some()
     }
 }
 
-pub fn show(w: &mut Window, ui: &mut Ui) {
-    let now = ui.input(|i| i.time);
+pub fn trouble(w: &mut Window, ui: &mut Ui) {
+    draw(w, ui, false);
+    ui.add_space(14.0);
+}
+
+pub fn news(w: &mut Window, ctx: &Context) {
+    let now = ctx.input(|i| i.time);
     w.notices.0.retain(|n| n.until.is_none_or(|t| t > now));
     if let Some(next) = w.notices.0.iter().filter_map(|n| n.until).min_by(f64::total_cmp) {
-        ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64((next - now).max(0.05)));
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64((next - now).max(0.05)));
     }
+    if !w.notices.0.iter().any(|n| n.good) {
+        return;
+    }
+    let middle = vec2(crate::side::WIDE / 2.0, -20.0);
+    let area = Area::new(Id::unique("news")).order(Order::Middle).anchor(Align2::CENTER_BOTTOM, middle);
+    area.show(ctx, |ui| {
+        ui.set_width(520.0);
+        let shadow = Shadow { offset: [0, 6], blur: 18, spread: 0, color: theme::shade(130) };
+        Frame::new().corner_radius(8).shadow(shadow).show(ui, |ui| draw(w, ui, true));
+    });
+}
+
+fn draw(w: &mut Window, ui: &mut Ui, good: bool) {
     let (mut close, mut act) = (None, None);
-    let some = !w.notices.0.is_empty();
-    for (i, n) in w.notices.0.iter().enumerate() {
-        let (sign, color) =
-            if n.good { (icons::CHECK_CIRCLE, theme::GOOD) } else { (icons::WARNING_CIRCLE, theme::BAD) };
+    for (i, n) in w.notices.0.iter().enumerate().filter(|(_, n)| n.good == good) {
+        let (sign, color) = if good { (icons::CHECK_CIRCLE, theme::GOOD) } else { (icons::WARNING_CIRCLE, theme::BAD) };
         widgets::note(ui, sign, color, |ui| {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if widgets::icon_button(ui, icons::X, w.say.t("app.close")).clicked() {
@@ -72,10 +88,6 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
                 });
             });
         });
-        ui.add_space(2.0);
-    }
-    if some {
-        ui.add_space(14.0);
     }
     if let Some(i) = close {
         w.notices.0.remove(i);

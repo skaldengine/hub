@@ -36,10 +36,9 @@ pub fn show<T>(ui: &mut Ui, row: &Row, buttons: impl FnOnce(&mut Ui) -> Option<T
     let builder = UiBuilder::new().max_rect(right).layout(Layout::right_to_left(Align::Center));
     let mut inside = ui.new_child(builder);
     let hit = buttons(&mut inside);
-    if let Some(v) = row.version {
-        let color = if row.trouble.is_some() { theme::WARN } else { theme::WEAK };
+    if let Some(v) = row.version.filter(|_| row.trouble.is_none()) {
         inside.add_space(4.0);
-        widgets::badge(&mut inside, v, color);
+        widgets::badge(&mut inside, v, theme::WEAK);
     }
 
     let at = picture.right_top() + vec2(16.0, 0.0);

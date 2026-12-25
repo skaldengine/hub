@@ -50,9 +50,9 @@ search = "Suchen"
 none_found = "Kein Projekt passt zu „{text}“"
 open = "Öffnen"
 opening = "Öffnet …"
-gone = "Diesen Ordner gibt es nicht mehr"
+gone = "Ordner fehlt"
 install_open = "{version} installieren und öffnen"
-needs = "Braucht Skald {version}, das nicht installiert ist"
+needs = "Skald {version} fehlt"
 no_version = "Noch ist keine Version von Skald installiert. Danach lassen sich die Projekte öffnen."
 show = "Ordner zeigen"
 backup = "Sicherung machen"
@@ -254,7 +254,7 @@ story = { title = "Story-Spiel", about = "Dialoge, Entscheidungen, eine Quest un
 strategy = { title = "Echtzeitstrategie", about = "Arbeiter schicken, Erz sammeln, Türme bauen, den Kern halten" }
 survival = { title = "Survival", about = "Tags sammeln, abends ans Feuer, drei Nächte überstehen" }
 tactics = { title = "Rundentaktik", about = "Drei gegen viele, Zug um Zug auf Feldern" }
-thirdperson = { title = "Third-Person", about = "Du siehst die Figur von hinten: eine Wiese und Dinge zum Klettern" }
+thirdperson = { title = "Third-Person", about = "Die Figur von hinten gesehen, eine Wiese, viel zum Klettern" }
 topdown = { title = "Top-down", about = "Ein Hof bei Nacht, von oben gesehen, Gegner in Wellen" }
 topdown2d = { title = "Top-down 2D", about = "Eine Wiese in der Dämmerung, Schleime, drei Kristalle" }
 town = { title = "Städtebau", about = "Gib Leuten Häuser, Brot und Straßen und sieh ihnen zu" }

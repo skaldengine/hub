@@ -55,7 +55,7 @@ fn report(w: &mut Window, ui: &mut Ui, r: &Report) {
                 }
                 if r.verdict != Verdict::Solid {
                     ui.add_space(8.0);
-                    drivers(w, ui, r);
+                    ui.horizontal_wrapped(|ui| drivers(w, ui, r));
                 }
             });
         });
@@ -88,20 +88,18 @@ fn report(w: &mut Window, ui: &mut Ui, r: &Report) {
 pub fn drivers(w: &Window, ui: &mut Ui, r: &Report) {
     let look = if r.verdict.runs_flat() { Look::Plain } else { Look::Main };
     let sign = Some(icons::ARROW_SQUARE_OUT);
-    ui.horizontal(|ui| {
-        if let Some(page) = r.driver_page {
-            if widgets::button(ui, look, sign, w.say.t("pc.get_driver")).clicked() {
+    if let Some(page) = r.driver_page {
+        if widgets::button(ui, look, sign, w.say.t("pc.get_driver")).clicked() {
+            ui.ctx().open_url(OpenUrl::new_tab(page));
+        }
+    } else if !r.verdict.runs_flat() {
+        widgets::text(ui, w.say.t("pc.which_maker"), theme::WEAK);
+        for (name, page) in MAKERS {
+            if widgets::button(ui, Look::Plain, sign, name).clicked() {
                 ui.ctx().open_url(OpenUrl::new_tab(page));
             }
-        } else if !r.verdict.runs_flat() {
-            widgets::text(ui, w.say.t("pc.which_maker"), theme::WEAK);
-            for (name, page) in MAKERS {
-                if widgets::button(ui, Look::Plain, sign, name).clicked() {
-                    ui.ctx().open_url(OpenUrl::new_tab(page));
-                }
-            }
         }
-    });
+    }
 }
 
 fn details(r: &Report) -> String {

@@ -18,8 +18,8 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
     let right = Frame::new().inner_margin(Margin { right: SIDE, ..Margin::ZERO });
     let frame = Frame::new().inner_margin(Margin { left: SIDE, right: 0, top: 26, bottom: 0 });
     frame.show(ui, |ui| {
-        if !w.notices.none() {
-            right.show(ui, |ui| notices::show(w, ui));
+        if w.notices.trouble() {
+            right.show(ui, |ui| notices::trouble(w, ui));
         }
         if w.page == Page::New {
             right.show(ui, |ui| new::show(w, ui));

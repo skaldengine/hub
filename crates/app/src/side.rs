@@ -7,6 +7,8 @@ use crate::{
 use egui::{Align, Color32, Layout, Rect, Sense, Ui, vec2};
 use skald_hub_core::Command;
 
+pub const WIDE: f32 = 224.0;
+
 pub fn show(w: &mut Window, ui: &mut Ui) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::hover());
     logo::paint(ui, Rect::from_min_size(r.min + vec2(6.0, 2.0), vec2(36.0, 36.0)));
