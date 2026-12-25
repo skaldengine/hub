@@ -1,6 +1,7 @@
 pub mod busy;
 pub mod card;
 pub mod command;
+pub mod editor;
 pub mod engine;
 pub mod fail;
 pub mod fetch;
