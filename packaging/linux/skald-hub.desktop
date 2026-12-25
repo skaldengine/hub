@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Skald Hub
+Comment=Get, update and start the game engine Skald
+Comment[de]=Die Spiel-Engine Skald holen, aktualisieren und starten
+Exec=skald-hub-app
+Icon=skald-hub
+Terminal=false
+Categories=Development;IDE;
+StartupWMClass=skald-hub

@@ -1,0 +1,25 @@
+Skald Hub
+Copyright 2026 The Skald authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The code for downloads that continue after an interruption, for checking files and for unpacking archives
+safely (crates/core/src/fetch.rs, crates/core/src/job.rs, crates/core/src/unpack/) follows the design of
+
+    Vibe Games Launcher, https://github.com/vibec-studios/vibe-games-launcher
+    Copyright 2026 Vibe Craft Studios, licensed under the Apache License, Version 2.0
+
+It was rewritten for the Hub. Names, logos and icons of the Vibe Games Launcher are not part of this product.
+
+The logo, the colours and the pictures of the templates come from the Skald engine,
+https://github.com/skaldengine/skald, licensed under the Apache License, Version 2.0.
+
+This product contains
+
+    Inter, Copyright 2016 The Inter Project Authors, https://github.com/rsms/inter,
+    licensed under the SIL Open Font License, Version 1.1 (see assets/Inter-OFL.txt)
+
+    Phosphor Icons, Copyright 2023 Phosphor Icons, https://phosphoricons.com,
+    licensed under the MIT License
+
+and Rust libraries, among them egui, licensed under the MIT License or the Apache License, Version 2.0.

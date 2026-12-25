@@ -1,0 +1,84 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      engine:
+        description: Also try the released engine
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: always
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: windows, on: windows-2025 }
+          - { system: linux, on: ubuntu-22.04 }
+    name: ${{ matrix.system }}
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Tools
+        if: matrix.system == 'linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq xvfb libgl1-mesa-dri libegl1 mesa-vulkan-drivers libxkbcommon-x11-0 \
+            libxcursor1 libxi6 libxrandr2
+          mkdir -p "$RUNNER_TEMP/small"
+          sudo mount -t tmpfs -o size=40m,mode=1777 tmpfs "$RUNNER_TEMP/small"
+          echo "SKALD_HUB_SMALL_DISK=$RUNNER_TEMP/small" >>"$GITHUB_ENV"
+      - name: Style
+        if: matrix.system == 'linux'
+        run: cargo fmt --all --check && python3 scripts/check.py
+      - name: Lints
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Tests
+        run: cargo test --workspace --locked --no-fail-fast
+      - name: Programs
+        run: cargo build --release --workspace --locked
+      - name: Package
+        run: python scripts/package.py
+      - name: Setup and uninstaller
+        if: matrix.system == 'windows'
+        shell: pwsh
+        run: ./scripts/try_setup.ps1
+      - name: Archive and install.sh
+        if: matrix.system == 'linux'
+        run: sh scripts/try_archive.sh
+      - name: Pictures of every page
+        if: matrix.system == 'linux'
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" target/release/demo target/release/skald-hub-app out/pictures
+      - name: The released engine
+        if: inputs.engine && matrix.system == 'windows'
+        run: sh scripts/try_engine.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: skald-hub-${{ matrix.system }}
+          path: |
+            out/skald-hub-*
+            out/SHA256SUMS*
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: always() && matrix.system == 'linux'
+        with:
+          name: pictures
+          path: out/pictures
+          if-no-files-found: ignore

@@ -1,0 +1,142 @@
+use crate::{
+    Page, Window,
+    notices::{Act, Notice},
+    say::Say,
+    work::Done,
+};
+use egui::{Context, ViewportCommand};
+use skald_hub_core::{Answer, Command, Fail, update::Update, versions};
+
+impl Window {
+    pub(crate) fn take(&mut self, ctx: &Context, done: Done) {
+        match done.answer {
+            Ok(answer) => {
+                self.good(ctx, &done.command, answer);
+                if let Some(next) = done.then {
+                    self.start(ctx, next);
+                }
+            }
+            Err(e) => self.bad(ctx, done.command, done.then, e),
+        }
+    }
+    fn again(&mut self, ctx: &Context) {
+        self.data.versions = versions::kept(&self.hub);
+        self.start(ctx, Command::Projects);
+    }
+    fn good(&mut self, ctx: &Context, command: &Command, answer: Answer) {
+        let say = self.say;
+        match answer {
+            Answer::Versions(all) => {
+                self.data.versions = *all;
+                self.data.asked = true;
+            }
+            Answer::Installed(v) => {
+                self.again(ctx);
+                self.data.kinds.remove(&v.id);
+                self.data.report = None;
+                self.start(ctx, Command::Doctor);
+                self.tell(ctx, say.f("versions.installed_now", &[("version", &v.id)]), None);
+            }
+            Answer::Removed(v) => {
+                self.again(ctx);
+                self.tell(ctx, say.f("versions.removed", &[("version", &v.id)]), None);
+            }
+            Answer::Projects(all) => self.data.projects = Some(all),
+            Answer::Added(p) => {
+                self.again(ctx);
+                self.page = Page::Projects;
+                self.tell(ctx, say.f("projects.added", &[("title", &p.title)]), None);
+            }
+            Answer::Forgotten(p) => {
+                self.again(ctx);
+                self.tell(ctx, say.f("projects.forgotten", &[("title", &p.title)]), None);
+            }
+            Answer::Created(p) | Answer::Opened(p) => {
+                self.again(ctx);
+                if matches!(command, Command::New { .. }) && self.page == Page::New {
+                    self.page = Page::Projects;
+                }
+                self.tell(ctx, say.f("projects.opened", &[("title", &p.title)]), None);
+            }
+            Answer::Changed(c) => {
+                self.again(ctx);
+                let version = c.project.version.clone().unwrap_or_default();
+                let key = if c.backup.is_some() { "use.done_backup" } else { "use.done" };
+                let text = say.f(key, &[("title", &c.project.title), ("version", &version)]);
+                self.tell(ctx, text, c.backup.map(Act::Show));
+            }
+            Answer::Backup(b) => {
+                let title = title_of(self, command);
+                let size = say.size(b.size);
+                let text = say.f("projects.backup_done", &[("title", &title), ("files", &b.files), ("size", &size)]);
+                self.tell(ctx, text, Some(Act::Show(b.file)));
+            }
+            Answer::Kinds(all) => {
+                let id = if let Command::Kinds { version: Some(v) } = command { v.clone() } else { String::new() };
+                self.data.kinds.insert(id, all);
+            }
+            Answer::Report(r) => self.data.report = Some(Ok(*r)),
+            Answer::Learn(all) => self.data.learn = all,
+            Answer::Update(u) => self.updated(ctx, command, *u),
+            Answer::Settings(_) => {
+                self.data.settings = skald_hub_core::settings::read(&self.hub);
+                self.say = Say(self.data.settings.lang());
+            }
+        }
+    }
+    fn updated(&mut self, ctx: &Context, command: &Command, u: Update) {
+        if u.ended {
+            ctx.send_viewport_cmd(ViewportCommand::Close);
+        } else if *command == (Command::Update { check: false }) {
+            let key = if u.newest.is_some() { "update.applied" } else { "update.done" };
+            self.tell(ctx, self.say.t(key).into(), None);
+            self.data.update = None;
+        } else {
+            if u.newest.is_none() && self.page == Page::Settings {
+                self.tell(ctx, self.say.t("update.done").into(), None);
+            }
+            self.data.update = Some(u);
+        }
+    }
+    fn bad(&mut self, ctx: &Context, mut command: Command, then: Option<Command>, e: Fail) {
+        self.data.versions = versions::kept(&self.hub);
+        self.start(ctx, Command::Projects);
+        if e.code == "stopped" {
+            self.tell(ctx, self.say.t("app.stopped").into(), None);
+            return;
+        }
+        match &command {
+            Command::Update { check: true } if self.page != Page::Settings => return,
+            Command::Doctor => {
+                self.data.report = Some(Err(e));
+                return;
+            }
+            Command::Projects | Command::Learn => return,
+            Command::New { name, folder: Some(folder), .. } if folder.join(name).join("game.toml").is_file() => {
+                self.page = Page::Projects;
+                command = Command::Open { project: folder.join(name).to_string_lossy().into_owned() };
+            }
+            Command::Update { check: false } if e.code == "no_setup_here" => {
+                let page = self.data.update.as_ref().and_then(|u| u.notes.clone());
+                let act = page.map(Act::Page);
+                self.notices.add(Notice { good: false, text: e.say(self.say.0), act, until: None });
+                return;
+            }
+            _ => {}
+        }
+        let act = Some(Act::Again(command, then));
+        self.notices.add(Notice { good: false, text: e.say(self.say.0), act, until: None });
+    }
+    pub(crate) fn tell(&mut self, ctx: &Context, text: String, act: Option<Act>) {
+        let long = if act.is_some() { 14.0 } else { 6.0 };
+        let until = Some(ctx.input(|i| i.time) + long);
+        self.notices.add(Notice { good: true, text, act, until });
+    }
+}
+
+fn title_of(w: &Window, command: &Command) -> String {
+    let Command::Backup { project } = command else { return String::new() };
+    let all = w.data.projects.iter().flatten();
+    let known = all.into_iter().find(|p| p.path.to_string_lossy() == *project);
+    known.map_or_else(|| project.clone(), |p| p.title.clone())
+}

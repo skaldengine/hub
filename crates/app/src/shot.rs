@@ -1,0 +1,88 @@
+use crate::{Dialog, Window};
+use eframe::{App, Frame, glow};
+use egui::{Context, Ui, ViewportCommand};
+use std::{
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
+
+pub struct Shot {
+    pub window: Window,
+    pub file: PathBuf,
+    pub after: Option<Duration>,
+    pub dialog: Option<String>,
+    began: Instant,
+    calm: Option<Instant>,
+    picture: Arc<Mutex<Option<bool>>>,
+    asked: bool,
+}
+
+impl Shot {
+    pub fn new(window: Window, file: PathBuf, after: Option<Duration>, dialog: Option<String>) -> Self {
+        let began = Instant::now();
+        Self { window, file, after, dialog, began, calm: None, picture: Arc::default(), asked: false }
+    }
+    fn ready(&mut self) -> bool {
+        const LONGEST: Duration = Duration::from_secs(40);
+        if let Some(after) = self.after {
+            return self.began.elapsed() > after;
+        }
+        if !self.window.idle() {
+            self.calm = None;
+            return self.began.elapsed() > LONGEST;
+        }
+        self.calm.get_or_insert_with(Instant::now).elapsed() > Duration::from_millis(500)
+    }
+    fn open_dialog(&mut self) {
+        let project = self.window.data.projects.as_ref().and_then(|p| p.first()).cloned();
+        let version = self.window.data.versions.installed.first().cloned();
+        let dialog = match (self.dialog.as_deref(), project, version) {
+            (Some("remove"), _, Some(v)) => Dialog::Remove(v),
+            (Some("use"), Some(p), _) => Dialog::change(&p, &self.window.data),
+            _ => return,
+        };
+        self.dialog = None;
+        self.calm = None;
+        self.window.dialog = Some(dialog);
+    }
+}
+
+impl App for Shot {
+    fn ui(&mut self, ui: &mut Ui, _: &mut Frame) {
+        self.window.ui(ui);
+        let ctx = ui.ctx().clone();
+        ctx.request_repaint_after(Duration::from_millis(30));
+        if !self.asked && self.ready() {
+            if self.dialog.is_some() {
+                self.open_dialog();
+                return;
+            }
+            self.asked = true;
+            take(&ctx, self.file.clone(), self.picture.clone());
+        }
+        if self.picture.lock().unwrap().is_some() {
+            ctx.send_viewport_cmd(ViewportCommand::Close);
+        }
+    }
+    fn on_exit(&mut self, _: Option<&glow::Context>) {
+        self.window.close();
+    }
+}
+
+fn take(ctx: &Context, file: PathBuf, done: Arc<Mutex<Option<bool>>>) {
+    ctx.request_screenshot(move |image| {
+        let [w, h] = image.size;
+        let bytes: Vec<u8> = image.pixels.iter().flat_map(|p| [p.r(), p.g(), p.b()]).collect();
+        let saved = save(&file, &bytes, w as u32, h as u32);
+        *done.lock().unwrap() = Some(saved);
+    });
+}
+
+fn save(file: &Path, bytes: &[u8], w: u32, h: u32) -> bool {
+    let saved = image::save_buffer(file, bytes, w, h, image::ColorType::Rgb8);
+    if let Err(e) = &saved {
+        eprintln!("Error: {}: {e}", file.display());
+    }
+    saved.is_ok()
+}

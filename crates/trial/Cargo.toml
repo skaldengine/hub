@@ -1,0 +1,17 @@
+[package]
+name = "skald-hub-trial"
+description = "A small server, an engine that only pretends, and the tests of the Skald Hub"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+skald-hub-core.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+zip.workspace = true
+tar.workspace = true
+flate2.workspace = true

@@ -1,0 +1,57 @@
+use serde_json::Value;
+use skald_hub_trial::Stage;
+use std::{path::Path, process::Command};
+
+fn call(s: &Stage, args: &[&str]) -> (bool, Value, String) {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_skald-hub"));
+    let c = c.env("SKALD_HUB_HOME", &s.hub.home).env("SKALD_HUB_SERVER", &s.server.url).args(args);
+    let out = c.output().unwrap();
+    let json = serde_json::from_slice(&out.stdout).unwrap_or(Value::Null);
+    (out.status.success(), json, String::from_utf8(out.stderr).unwrap())
+}
+
+#[test]
+fn an_agent_can_do_everything_without_a_window() {
+    let s = Stage::with("cli", &["v0.2.0", "v0.2.1"]);
+    let good = |args: &[&str]| {
+        let (good, json, err) = call(&s, args);
+        assert!(good, "{args:?}: {err}");
+        json
+    };
+    let list = good(&["list"]);
+    assert_eq!(list["available"][0]["id"], "0.2.1");
+    assert!(list["nightly"].is_null() && list["installed"].as_array().unwrap().is_empty());
+    assert_eq!(good(&["install"])["installed"]["id"], "0.2.1");
+    good(&["install", "0.2.0"]);
+    assert_eq!(good(&["kinds"])["kinds"][0]["name"], "thirdperson");
+    let made = good(&["new", "mygame", "--kind", "empty", "--version", "0.2.0"]);
+    let path = made["created"]["path"].as_str().unwrap().to_string();
+    assert!(Path::new(&path).join("game.toml").is_file());
+    assert_eq!(good(&["projects"])["projects"][0]["version"], "0.2.0");
+    assert_eq!(good(&["open", "mygame"])["opened"]["title"], "mygame");
+    assert_eq!(good(&["use", "mygame", "0.2.1"])["changed"]["before"], "0.2.0");
+    assert_eq!(good(&["backup", "mygame"])["backup"]["files"], 3);
+    assert_eq!(good(&["doctor"])["verdict"], "3d");
+    assert!(good(&["learn"])["learn"].as_array().unwrap().len() > 5);
+    assert_eq!(good(&["update", "--check"])["current"], skald_hub_core::VERSION);
+    assert_eq!(good(&["settings", "--language", "de"])["language"], "de");
+    assert_eq!(good(&["forget", "mygame"])["forgotten"]["path"], path);
+    assert_eq!(good(&["remove", "0.2.0"])["removed"]["id"], "0.2.0");
+}
+
+#[test]
+fn an_error_is_one_line_and_the_program_ends_with_1() {
+    let s = Stage::new("cli-error");
+    let (good, json, err) = call(&s, &["open", "nothing"]);
+    assert!(!good && json.is_null());
+    assert!(err.starts_with("Error: There is no project 'nothing'") && err.lines().count() == 1, "{err}");
+}
+
+#[test]
+fn the_computer_is_judged_without_an_engine_and_without_vulkan() {
+    let s = Stage::new("cli-card");
+    let (good, json, err) = call(&s, &["doctor"]);
+    assert!(good, "{err}");
+    eprintln!("{json:#}");
+    assert!(json["verdict"].is_string() && json["checked_by"].as_str().unwrap().starts_with("skald-hub"));
+}

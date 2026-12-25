@@ -1,0 +1,292 @@
+[app]
+title = "Skald Hub"
+projects = "Projekte"
+versions = "Versionen"
+pc = "Dieser PC"
+learn = "Lernen"
+settings = "Einstellungen"
+working = "Läuft …"
+stopped = "Angehalten. Was schon geladen ist, bleibt erhalten"
+close = "Schließen"
+cancel = "Abbrechen"
+again = "Noch einmal"
+back = "Zurück"
+more = "Mehr"
+offline = "GitHub ist nicht erreichbar, diese Liste kann alt sein."
+no_window = "Das Fenster des Skald Hub kann sich nicht öffnen, weil dieser Computer kein OpenGL 3 anbietet. Meistens hilft ein aktueller Treiber für die Grafikkarte.\n\nDer Hub geht auch ohne Fenster: skald-hub --help"
+
+[update]
+ready = "Neuer Hub {version}"
+install = "Hub aktualisieren"
+tip = "Lädt den neuen Hub, prüft ihn und startet ihn wieder. Projekte und Versionen bleiben, wie sie sind"
+done = "Der Hub ist auf dem neuesten Stand"
+applied = "Der neue Hub ist installiert. Schließe dieses Fenster und starte ihn neu"
+by_hand = "Von der Website holen"
+
+[welcome]
+title = "Mach deine eigenen Spiele"
+about = "Skald ist kostenlos. Drei Schritte, und du bist im Editor."
+get = "Skald holen"
+get_about = "Der Hub lädt es, prüft es und legt es in einen eigenen Ordner. Sonst ändert sich nichts an deinem PC."
+get_done = "Skald {version} ist installiert."
+make = "Projekt anlegen"
+make_about = "Such dir eine Vorlage aus, die man schon spielen kann. Von dort aus änderst du sie."
+start = "Verändern und spielen"
+start_about = "Der Editor öffnet sich von selbst. Drück dort auf Play, wann immer du dein Spiel ausprobieren willst."
+install = "Skald {version} installieren"
+new = "Neues Projekt"
+add = "Ich habe schon ein Projekt …"
+none = "Für dieses System gibt es noch keine Version von Skald ({system})."
+search = "Sucht die neueste Version …"
+
+[projects]
+title = "Projekte"
+new = "Neues Projekt"
+add = "Ordner hinzufügen …"
+add_tip = "Ein Projekt, das schon auf diesem PC liegt, auf die Liste setzen"
+pick = "Ordner eines Projekts (darin liegt eine game.toml)"
+search = "Suchen"
+none_found = "Kein Projekt passt zu „{text}“"
+open = "Öffnen"
+opening = "Öffnet …"
+gone = "Diesen Ordner gibt es nicht mehr"
+install_open = "{version} installieren und öffnen"
+needs = "Braucht Skald {version}, das nicht installiert ist"
+no_version = "Noch ist keine Version von Skald installiert. Danach lassen sich die Projekte öffnen."
+show = "Ordner zeigen"
+backup = "Sicherung machen"
+backup_done = "Sicherung von {title}: {files} Dateien, {size}"
+backup_show = "Zeigen"
+use = "Version wechseln …"
+forget = "Von der Liste nehmen"
+forget_tip = "Der Ordner bleibt, wie er ist"
+forgotten = "{title} steht nicht mehr auf der Liste. Der Ordner ist noch da"
+today = "heute"
+yesterday = "gestern"
+days = "vor {n} Tagen"
+long_ago = "vor langer Zeit"
+opened = "{title} öffnet sich im Editor"
+added = "{title} steht auf der Liste"
+
+[new]
+title = "Neues Projekt"
+about = "Jede Vorlage ist ein kleines Spiel, das man schon spielen kann."
+name = "Name"
+name_hint = "Wie heißt dein Spiel?"
+start_name = "Mein Spiel"
+path = "Ordner"
+change = "Ändern …"
+pick = "Wo das neue Projekt hinkommt"
+version = "Version"
+create = "Anlegen und öffnen"
+creating = "Legt das Projekt an …"
+solid = "In 3D"
+flat = "In 2D"
+not_here = "Spiele in 3D laufen auf diesem PC nicht"
+name_bad = "Bitte mindestens einen Buchstaben oder eine Ziffer"
+name_taken = "Einen Ordner mit diesem Namen gibt es schon"
+none = "Installiere zuerst eine Version von Skald"
+to_versions = "Zu den Versionen"
+
+[versions]
+title = "Versionen"
+about = "Mehrere Versionen können nebeneinander installiert sein. Jedes Projekt behält seine eigene."
+refresh = "Nach neuen Versionen sehen"
+installed = "Installiert"
+available = "Verfügbar"
+none = "Noch ist nichts installiert."
+all = "Alles, was es gibt, ist installiert."
+newest = "neueste"
+install = "Installieren"
+go_on = "Fortsetzen"
+update = "Aktualisieren"
+remove = "Entfernen"
+remove_tip = "Diese Version entfernen"
+show = "Ordner zeigen"
+notes = "Was ist neu"
+partly = "{done} von {total} geladen"
+not_here = "Für dieses System nicht verfügbar"
+date = "vom {date}"
+uses = "{n} Projekte"
+use_one = "1 Projekt"
+nightly = "Nightly"
+nightly_about = "Was heute fertig geworden ist. Für Neugierige: Es kann kaputt sein, also behalte für deine Projekte eine feste Version."
+nightly_none = "Zurzeit gibt es keine Nightly-Version."
+nightly_name = "Skald nightly"
+installed_now = "Skald {version} ist bereit"
+removed = "Skald {version} ist entfernt"
+left = "noch {time}"
+seconds = "{n} s"
+minutes = "{n} min"
+
+[remove]
+title = "Skald {version} entfernen?"
+about = "Das macht {size} frei. Deine Projekte bleiben, wie sie sind, und du kannst die Version jederzeit wieder installieren."
+used = "Diese Projekte benutzen sie und lassen sich ohne sie nicht öffnen:"
+yes = "Entfernen"
+
+[use]
+title = "Andere Version für {title}"
+about = "Der Hub macht zuerst eine Sicherung des Projekts. Danach öffnet es sich mit der Version, die du wählst."
+now = "jetzt"
+yes = "Sichern und wechseln"
+done = "{title} benutzt jetzt Skald {version}"
+done_backup = "{title} benutzt jetzt Skald {version}. Die Sicherung liegt im Ordner „backups“ des Hub"
+none = "Eine andere Version ist nicht installiert."
+to_versions = "Andere Version installieren"
+
+[pc]
+title = "Dieser PC"
+about = "Läuft Skald auf diesem Computer?"
+again = "Noch einmal prüfen"
+checking = "Fragt die Grafikkarte …"
+card = "Grafikkarte"
+driver = "Treiber"
+memory = "Speicher"
+vulkan = "Vulkan"
+others = "Auch in diesem PC"
+unknown = "nicht gefunden"
+missing = "Was der Karte fehlt"
+get_driver = "Neuesten Treiber holen"
+checked = "Geprüft mit {by}"
+good = "3D- und 2D-Spiele laufen hier"
+copy = "Angaben kopieren"
+copied = "Kopiert"
+
+[pc.solid]
+title = "Ja. Spiele in 3D und 2D laufen auf diesem PC."
+about = "Die Grafikkarte kann alles, was Skald braucht."
+
+[pc.flat]
+title = "Ja, für Spiele in 2D."
+about = "Die Grafikkarte kann keine Strahlen verfolgen, und das braucht Skald für 3D. Die Vorlagen für 2D-Spiele gehen. Ein neuer Treiber hilft nur, wenn die Karte selbst jünger ist als etwa 2020."
+
+[pc.old_driver]
+title = "Noch nicht. Der Treiber ist zu alt."
+about = "Skald braucht Vulkan 1.3, und dieser Treiber bietet es nicht an. Installiere den neuesten Treiber, starte den PC neu und prüfe noch einmal. Ändert das nichts, ist die Grafikkarte selbst zu alt."
+
+[pc.too_old]
+title = "Nein. Diese Grafikkarte ist zu alt."
+about = "Ihr fehlen Dinge, die Skald auch für 2D braucht. Ein neuer Treiber kann helfen, eine neuere Grafikkarte hilft sicher."
+
+[pc.no_vulkan]
+title = "Noch nicht. Der Treiber für die Grafikkarte fehlt."
+about = "Skald zeichnet mit Vulkan, und Vulkan kommt mit dem Treiber der Grafikkarte. Installiere den Treiber vom Hersteller der Karte, starte den PC neu und prüfe noch einmal."
+
+[pc.software]
+title = "Noch nicht. Windows oder Linux zeichnet ohne die Grafikkarte."
+about = "Gefunden wurde nur ein langsamer Ersatz. Das passiert ohne Treiber, in einer virtuellen Maschine oder über eine Fernverbindung. Installiere den Treiber der Grafikkarte und prüfe noch einmal."
+
+[learn]
+title = "Lernen"
+about = "Alles öffnet sich in deinem Browser. Die Seiten sind auf Englisch."
+
+[learn.group]
+start = "Hier anfangen"
+make = "Etwas bauen"
+look = "Etwas nachschlagen"
+help = "Hilfe holen"
+other = "Mehr"
+
+[settings]
+title = "Einstellungen"
+language = "Sprache"
+projects = "Ordner für neue Projekte"
+updates = "Bei jedem Start nach einem neuen Hub sehen"
+home = "Versionen, Sicherungen und Downloads"
+home_tip = "Alles, was der Hub speichert, liegt in diesem Ordner"
+show = "Zeigen"
+change = "Ändern …"
+about = "Über"
+version = "Skald Hub {version}"
+check = "Nach Updates sehen"
+licence = "Frei und offen, Apache 2.0"
+source = "Quelltext"
+keys = "Tastatur"
+keys_pages = "Seite wechseln"
+keys_new = "Neues Projekt"
+keys_add = "Ordner hinzufügen"
+keys_refresh = "Neu nachsehen"
+keys_back = "Schließen oder zurück"
+keys_move = "Von einem zum nächsten, drücken"
+
+[stage]
+prepare = "Bereitet vor"
+download = "Lädt"
+check = "Prüft"
+unpack = "Entpackt"
+backup = "Macht eine Sicherung"
+convert = "Wechselt die Version"
+create = "Legt an"
+remove = "Entfernt"
+
+[kind]
+arena = { title = "Arena", about = "Ein Shooter für zwei Teams, gegen Bots oder über das Netz" }
+cards = { title = "Karten", about = "Ein Kartendeck gegen vier Gegner, einer nach dem anderen" }
+empty = { title = "Leer", about = "Boden, Himmel und ein Würfel. Für alle, die alles selbst bauen" }
+factory = { title = "Fabrik", about = "Bänder, Greifarme und Öfen: Maschinen, die Dinge bauen" }
+firstperson = { title = "Ich-Perspektive", about = "Durch die eigenen Augen: Türen, Schalter, Läufe an der Wand" }
+football = { title = "Fußball", about = "Drei gegen drei im Käfig, allein oder zusammen" }
+metroidvania = { title = "Metroidvania", about = "Eine große Höhle mit Schwert, Fähigkeiten und einem Wächter" }
+platformer = { title = "Jump ’n’ Run", about = "Laufen und springen von der Seite: Münzen, Federn, Stacheln" }
+platformer2d = { title = "Jump ’n’ Run 2D", about = "Gemalt: laufen, schwimmen und gleiten im leuchtenden Wald" }
+puzzle = { title = "Rätsel", about = "Steine, Spiegel und Licht auf Feldern, mit Rückgängig" }
+racing = { title = "Rennen", about = "Karts auf einer kleinen Strecke gegen vier Fahrer" }
+rhythm = { title = "Rhythmus", about = "Ein Lied auf vier Tasten, jeder Treffer ist ein Ton" }
+rpg2d = { title = "Rollenspiel 2D", about = "Ein Dorf, ein Gewölbe darunter, Aufgaben, ein Laden, ein Boss" }
+story = { title = "Geschichte", about = "Jemand zum Reden, Entscheidungen, eine Aufgabe, Speichern" }
+strategy = { title = "Strategie", about = "Arbeiter schicken, Erz sammeln, Türme bauen, den Kern halten" }
+survival = { title = "Überleben", about = "Tags sammeln, abends ans Feuer, drei Nächte überstehen" }
+tactics = { title = "Taktik", about = "Drei gegen viele, Zug um Zug auf Feldern" }
+thirdperson = { title = "Dritte Person", about = "Eine Figur von hinten, eine Wiese, Dinge zum Klettern" }
+topdown = { title = "Von oben", about = "Ein Hof bei Nacht von oben, Gegner in Wellen" }
+topdown2d = { title = "Von oben 2D", about = "Eine Wiese in der Dämmerung, Schleime, drei Kristalle" }
+town = { title = "Stadt", about = "Gib Leuten Häuser, Brot und Straßen und sieh ihnen zu" }
+wildlife = { title = "Wildnis", about = "Hunderte Hasen und ihre Füchse: Halte beide am Leben" }
+
+[fail]
+in_use = "Ein anderes Programm benutzt diese Datei: {path}. Schließe es und versuch es noch einmal."
+disk_is_full = "Der Datenträger ist voll. Mach Platz und versuch es noch einmal: {path}"
+no_access = "Hier darf der Hub nicht lesen oder schreiben: {path}"
+gone = "Das gibt es nicht mehr: {path}"
+file = "Diese Datei macht Ärger: {path} ({detail})"
+no_home = "Der Ordner für die Daten des Hub wurde nicht gefunden. Nenne einen mit --home ORDNER."
+no_room = "Der Platz reicht nicht: {need} werden gebraucht, {free} sind frei. {path}"
+other_hub = "Ein anderes Fenster des Hub arbeitet gerade daran. Warte, bis es fertig ist."
+bad_address = "Von dieser Adresse lädt der Hub nicht, weil sie nicht sicher ist: {url}"
+no_trust = "Die Verbindung ist nicht sicher, deshalb hat der Hub aufgehört. Prüfe das Datum des PCs und dein Netz. ({detail})"
+bad_answer = "Der Server hat etwas geantwortet, das der Hub nicht versteht. Versuch es später noch einmal. ({detail})"
+offline = "Der Server ist nicht erreichbar. Prüfe deine Internetverbindung und versuch es noch einmal. ({detail})"
+too_many = "GitHub lässt von diesem Anschluss gerade keine Fragen mehr zu. Versuch es in einer Stunde noch einmal."
+server_down = "Der Server hat ein Problem ({status}). Versuch es in ein paar Minuten noch einmal."
+server_says = "Der Server hat mit {status} abgelehnt. Versuch es später noch einmal."
+sums_differ = "Die beiden Prüfsummen von {name} passen nicht zusammen, deshalb installiert der Hub es nicht. Versuch es später noch einmal."
+no_sum = "Zu {name} gibt es keine Prüfsumme, deshalb installiert der Hub es nicht."
+spoiled = "Die Datei kam zweimal beschädigt an und wurde gelöscht. Versuch es noch einmal, am besten in einem anderen Netz."
+stopped = "Angehalten."
+no_nightly = "Zurzeit gibt es keine Nightly-Version."
+nothing_for_system = "Für dieses System gibt es noch keine Version von Skald ({system})."
+no_such_version = "Eine Version {version} von Skald gibt es nicht. 'skald-hub list' zeigt alle."
+not_for_system = "Version {version} gibt es nicht für dieses System ({system})."
+bad_archive = "Das Archiv ist beschädigt und wurde nicht installiert. ({detail})"
+unsafe_archive = "Das Archiv will außerhalb seines Ordners schreiben und wurde nicht installiert: {name}"
+no_engine_inside = "In dem Archiv ist kein Skald, es wurde nicht installiert."
+still_runs = "Skald {version} läuft noch. Schließe den Editor und das Spiel und versuch es noch einmal."
+not_installed = "Skald {version} ist nicht installiert."
+nothing_installed = "Noch ist keine Version von Skald installiert. 'skald-hub install' holt die neueste."
+engine_says = "Skald {version} sagt: {detail}"
+engine_dead = "Skald {version} startet nicht: {detail}. Entferne die Version und installiere sie neu."
+not_created = "Skald hat kein Projekt angelegt in {path}."
+bad_name = "'{name}' kann kein Name für ein Projekt sein. Erlaubt sind die Buchstaben a bis z, Ziffern, _ und -."
+exists = "Diesen Ordner gibt es schon: {path}"
+project_gone = "Den Ordner des Projekts gibt es nicht mehr: {path}"
+editor_ended = "Der Editor von Skald {version} hat sich gleich wieder geschlossen: {detail}"
+not_converted = "Das Projekt ließ sich nicht umstellen. {detail} Die Sicherung von vorher: {backup}"
+bad_game = "Der Hub kann diese Datei nicht lesen und hat sie deshalb nicht geändert: {path}"
+no_such_project = "Ein Projekt '{name}' steht nicht auf der Liste. 'skald-hub projects' zeigt alle, 'skald-hub add' setzt eines darauf."
+many_projects = "Mehrere Projekte heißen '{name}'. Nenne stattdessen den Ordner."
+no_game = "Das ist kein Projekt von Skald, darin liegt keine game.toml: {path}"
+bad_backup = "Die Sicherung ließ sich nicht wieder lesen, deshalb wurde nichts geändert: {path}"
+check_failed = "Die Grafikkarte ließ sich nicht fragen: {detail}"
+no_setup_here = "Dieser Hub wurde nicht mit der Setup-Datei installiert und kann sich deshalb nicht selbst erneuern. Hol den neuen von der Website."
+no_window = "Das Fenster des Hub liegt nicht neben diesem Programm: {path}"

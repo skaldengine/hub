@@ -1,0 +1,19 @@
+[package]
+name = "skald-hub"
+description = "Gets, updates and starts the game engine Skald, from the command line"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+skald-hub-core.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+
+[build-dependencies]
+winresource.workspace = true
+
+[dev-dependencies]
+skald-hub-trial = { path = "../trial" }

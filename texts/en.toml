@@ -1,0 +1,292 @@
+[app]
+title = "Skald Hub"
+projects = "Projects"
+versions = "Versions"
+pc = "This PC"
+learn = "Learn"
+settings = "Settings"
+working = "Working …"
+stopped = "Stopped. What is loaded so far is kept"
+close = "Close"
+cancel = "Cancel"
+again = "Try again"
+back = "Back"
+more = "More"
+offline = "GitHub cannot be reached, so this list may be old."
+no_window = "The window of the Skald Hub cannot open, because this computer offers no OpenGL 3. An up-to-date driver for the graphics card usually helps.\n\nThe Hub also works without a window: skald-hub --help"
+
+[update]
+ready = "New Hub {version}"
+install = "Update the Hub"
+tip = "Loads the new Hub, checks it and starts it again. Projects and versions stay as they are"
+done = "The Hub is up to date"
+applied = "The new Hub is installed. Close this window and start it again"
+by_hand = "Get it from the website"
+
+[welcome]
+title = "Make your own games"
+about = "Skald is free. Three steps and you are in the editor."
+get = "Get Skald"
+get_about = "The Hub loads it, checks it and puts it in its own folder. Nothing else on your PC changes."
+get_done = "Skald {version} is installed."
+make = "Make a project"
+make_about = "Choose a template that already plays. You change it from there."
+start = "Change it and play"
+start_about = "The editor opens by itself. Press Play there whenever you want to try your game."
+install = "Install Skald {version}"
+new = "New project"
+add = "I already have a project …"
+none = "There is no version of Skald for this system yet ({system})."
+search = "Looking for the newest version …"
+
+[projects]
+title = "Projects"
+new = "New project"
+add = "Add folder …"
+add_tip = "Put a project that is already on this PC on the list"
+pick = "Folder of a project (it contains a game.toml)"
+search = "Search"
+none_found = "No project fits “{text}”"
+open = "Open"
+opening = "Opening …"
+gone = "This folder is gone"
+install_open = "Install {version} and open"
+needs = "Needs Skald {version}, which is not installed"
+no_version = "No version of Skald is installed yet. Projects can be opened as soon as one is."
+show = "Show the folder"
+backup = "Make a backup"
+backup_done = "Backup of {title}: {files} files, {size}"
+backup_show = "Show"
+use = "Change version …"
+forget = "Take off the list"
+forget_tip = "The folder stays as it is"
+forgotten = "{title} is off the list. Its folder is still there"
+today = "today"
+yesterday = "yesterday"
+days = "{n} days ago"
+long_ago = "long ago"
+opened = "{title} opens in the editor"
+added = "{title} is on the list"
+
+[new]
+title = "New project"
+about = "Every template is a small game that already plays."
+name = "Name"
+name_hint = "What is your game called?"
+start_name = "My game"
+path = "Folder"
+change = "Change …"
+pick = "Where the new project goes"
+version = "Version"
+create = "Create and open"
+creating = "Creating the project …"
+solid = "In 3D"
+flat = "In 2D"
+not_here = "This PC cannot run games in 3D"
+name_bad = "Please use at least one letter or digit"
+name_taken = "There is already a folder with this name"
+none = "First install a version of Skald"
+to_versions = "Go to Versions"
+
+[versions]
+title = "Versions"
+about = "Several versions can be installed side by side. Every project keeps its own."
+refresh = "Look for new versions"
+installed = "Installed"
+available = "Available"
+none = "Nothing is installed yet."
+all = "Everything there is, is installed."
+newest = "newest"
+install = "Install"
+go_on = "Continue"
+update = "Update"
+remove = "Remove"
+remove_tip = "Remove this version"
+show = "Show the folder"
+notes = "What is new"
+partly = "{done} of {total} loaded"
+not_here = "Not available for this system"
+date = "from {date}"
+uses = "{n} projects"
+use_one = "1 project"
+nightly = "Nightly"
+nightly_about = "What was finished today. For the curious: it can break, so keep a stable version for your projects."
+nightly_none = "There is no nightly version at the moment."
+nightly_name = "Skald nightly"
+installed_now = "Skald {version} is ready"
+removed = "Skald {version} is removed"
+left = "{time} left"
+seconds = "{n} s"
+minutes = "{n} min"
+
+[remove]
+title = "Remove Skald {version}?"
+about = "This frees {size}. Your projects stay as they are, and you can install the version again at any time."
+used = "These projects use it and cannot be opened without it:"
+yes = "Remove"
+
+[use]
+title = "Another version for {title}"
+about = "The Hub makes a backup of the project first. Then the project is opened with the version you choose."
+now = "now"
+yes = "Back up and change"
+done = "{title} now uses Skald {version}"
+done_backup = "{title} now uses Skald {version}. The backup is in the folder “backups” of the Hub"
+none = "No other version is installed."
+to_versions = "Install another version"
+
+[pc]
+title = "This PC"
+about = "Can this computer run Skald?"
+again = "Check again"
+checking = "Asking the graphics card …"
+card = "Graphics card"
+driver = "Driver"
+memory = "Memory"
+vulkan = "Vulkan"
+others = "Also in this PC"
+unknown = "not found"
+missing = "What the card lacks"
+get_driver = "Get the newest driver"
+checked = "Checked with {by}"
+good = "3D and 2D games run here"
+copy = "Copy the details"
+copied = "Copied"
+
+[pc.solid]
+title = "Yes. 3D and 2D games run on this PC."
+about = "The graphics card can do everything Skald needs."
+
+[pc.flat]
+title = "Yes, for games in 2D."
+about = "The graphics card cannot trace rays, and Skald needs that for 3D. The templates for 2D games work. A newer driver only helps if the card itself is newer than about 2020."
+
+[pc.old_driver]
+title = "Not yet. The driver is too old."
+about = "Skald needs Vulkan 1.3, and this driver does not offer it. Install the newest driver, restart the PC and check again. If that changes nothing, the graphics card itself is too old."
+
+[pc.too_old]
+title = "No. This graphics card is too old."
+about = "It lacks things that Skald needs even for 2D. A newer driver can help, a newer graphics card certainly does."
+
+[pc.no_vulkan]
+title = "Not yet. The driver for the graphics card is missing."
+about = "Skald draws with Vulkan, and Vulkan comes with the driver of the graphics card. Install the driver from the maker of the card, restart the PC and check again."
+
+[pc.software]
+title = "Not yet. Windows or Linux draws without the graphics card."
+about = "Only a slow replacement was found. That happens without a driver, in a virtual machine or over a remote connection. Install the driver of the graphics card and check again."
+
+[learn]
+title = "Learn"
+about = "Everything opens in your browser."
+
+[learn.group]
+start = "Begin here"
+make = "Make something"
+look = "Look something up"
+help = "Get help"
+other = "More"
+
+[settings]
+title = "Settings"
+language = "Language"
+projects = "Folder for new projects"
+updates = "Look for a new Hub at every start"
+home = "Versions, backups and downloads"
+home_tip = "Everything the Hub stores is in this folder"
+show = "Show"
+change = "Change …"
+about = "About"
+version = "Skald Hub {version}"
+check = "Look for updates"
+licence = "Free and open, Apache 2.0"
+source = "Source code"
+keys = "Keyboard"
+keys_pages = "Change the page"
+keys_new = "New project"
+keys_add = "Add a folder"
+keys_refresh = "Look again"
+keys_back = "Close or go back"
+keys_move = "From one thing to the next, press it"
+
+[stage]
+prepare = "Preparing"
+download = "Downloading"
+check = "Checking"
+unpack = "Unpacking"
+backup = "Making a backup"
+convert = "Changing the version"
+create = "Creating"
+remove = "Removing"
+
+[kind]
+arena = { title = "Arena", about = "A shooter for two teams, against bots or over the network" }
+cards = { title = "Cards", about = "A deck of cards against four foes, one after the other" }
+empty = { title = "Empty", about = "Ground, sky and one cube. For those who want to build it all" }
+factory = { title = "Factory", about = "Belts, arms and furnaces: machines that build things" }
+firstperson = { title = "First person", about = "Through your own eyes: doors, switches, running along walls" }
+football = { title = "Football", about = "Three against three in a cage, alone or together" }
+metroidvania = { title = "Metroidvania", about = "One connected cave with a sword, abilities and a guardian" }
+platformer = { title = "Platformer", about = "Run and jump from the side: coins, springs, spikes" }
+platformer2d = { title = "Platformer 2D", about = "Painted: run, swim and dash through a glowing forest" }
+puzzle = { title = "Puzzle", about = "Stones, mirrors and light on squares, with undo" }
+racing = { title = "Racing", about = "Karts on a small course against four drivers" }
+rhythm = { title = "Rhythm", about = "Play a song on four keys, every hit is a note" }
+rpg2d = { title = "Role-playing 2D", about = "A village, a vault below it, quests, a shop and a boss" }
+story = { title = "Story", about = "Somebody to talk to, choices, a quest and saving" }
+strategy = { title = "Strategy", about = "Send workers, gather ore, build towers, hold the core" }
+survival = { title = "Survival", about = "Gather by day, sit by the fire, get through three nights" }
+tactics = { title = "Tactics", about = "Three against many, turn by turn on squares" }
+thirdperson = { title = "Third person", about = "A figure seen from behind, a meadow, things to climb" }
+topdown = { title = "Top-down", about = "A yard at night from above, enemies in waves" }
+topdown2d = { title = "Top-down 2D", about = "Explore a meadow at dusk, fight slimes, find crystals" }
+town = { title = "Town", about = "Give people homes, bread and streets, and watch them live" }
+wildlife = { title = "Wildlife", about = "Hundreds of hares and their foxes: keep both alive" }
+
+[fail]
+in_use = "This file is in use by another program: {path}. Close the program and try again."
+disk_is_full = "The disk is full. Make room and try again: {path}"
+no_access = "Writing or reading here is not allowed: {path}"
+gone = "This is no longer there: {path}"
+file = "This file makes trouble: {path} ({detail})"
+no_home = "The folder for the data of the Hub was not found. Name one with --home FOLDER."
+no_room = "There is not enough room: {need} are needed, {free} are free. {path}"
+other_hub = "Another window of the Hub is working on this right now. Wait until it is done."
+bad_address = "The Hub does not load from this address, because it is not secure: {url}"
+no_trust = "The connection is not secure, so the Hub stopped. Check the date of the PC and your network. ({detail})"
+bad_answer = "The server sent an answer that the Hub does not understand. Try again later. ({detail})"
+offline = "The server cannot be reached. Check your connection to the internet and try again. ({detail})"
+too_many = "GitHub allows no more questions from this connection for now. Try again in an hour."
+server_down = "The server has a problem ({status}). Try again in a few minutes."
+server_says = "The server refused with {status}. Try again later."
+sums_differ = "The two checksums of {name} do not agree, so the Hub does not install it. Try again later."
+no_sum = "There is no checksum for {name}, so the Hub does not install it."
+spoiled = "The file arrived damaged twice. It was deleted. Try again, best in another network."
+stopped = "Stopped."
+no_nightly = "There is no nightly version at the moment."
+nothing_for_system = "There is no version of Skald for this system yet ({system})."
+no_such_version = "There is no version {version} of Skald. 'skald-hub list' shows all."
+not_for_system = "Version {version} does not exist for this system ({system})."
+bad_archive = "The archive is damaged and was not installed. ({detail})"
+unsafe_archive = "The archive wants to write outside of its folder and was not installed: {name}"
+no_engine_inside = "The archive contains no Skald and was not installed."
+still_runs = "Skald {version} is still running. Close the editor and the game, then try again."
+not_installed = "Skald {version} is not installed."
+nothing_installed = "No version of Skald is installed yet. 'skald-hub install' gets the newest."
+engine_says = "Skald {version} says: {detail}"
+engine_dead = "Skald {version} does not start: {detail}. Remove the version and install it again."
+not_created = "Skald created no project in {path}."
+bad_name = "'{name}' cannot be the name of a project. Allowed are the letters a to z, digits, _ and -."
+exists = "This folder already exists: {path}"
+project_gone = "The folder of the project is gone: {path}"
+editor_ended = "The editor of Skald {version} closed right away: {detail}"
+not_converted = "The project could not be changed. {detail} The backup from before: {backup}"
+bad_game = "The Hub cannot read this file, so it did not change it: {path}"
+no_such_project = "There is no project '{name}' on the list. 'skald-hub projects' shows all, 'skald-hub add' puts one there."
+many_projects = "Several projects are called '{name}'. Name the folder instead."
+no_game = "This is no project of Skald, there is no game.toml in it: {path}"
+bad_backup = "The backup could not be read back, so nothing was changed: {path}"
+check_failed = "The graphics card could not be asked: {detail}"
+no_setup_here = "This Hub was not installed with the setup file, so it cannot update itself. Get the new one from the website."
+no_window = "The window of the Hub was not found beside this program: {path}"

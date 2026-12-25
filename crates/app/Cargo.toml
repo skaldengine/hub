@@ -1,0 +1,36 @@
+[package]
+name = "skald-hub-app"
+description = "The window of the Skald Hub"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "skald_hub_app"
+
+[dependencies]
+skald-hub-core.workspace = true
+clap.workspace = true
+image.workspace = true
+egui = { version = "0.38", default-features = false }
+egui-phosphor = { version = "0.15", default-features = false, features = ["regular", "fill"] }
+eframe = { version = "0.38", default-features = false, features = [
+    "glow",
+    "x11",
+    "wayland",
+    "accesskit",
+    "clipboard",
+    "links",
+] }
+rfd = "0.18"
+open = "5.4"
+
+[dev-dependencies]
+skald-hub-trial = { path = "../trial" }
+egui_kittest = "0.38"
+serde_json.workspace = true
+
+[build-dependencies]
+winresource.workspace = true
