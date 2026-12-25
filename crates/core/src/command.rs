@@ -3,13 +3,12 @@ use crate::{
     card::{self, Report},
     engine::Kind,
     fail::{At, Result},
-    learn,
     projects::{self, Backup, Changed, New, Project},
-    settings::{self, Shown},
+    settings::{self, Appearance, Shown},
     update::{self, Update},
     versions::{self, Installed, Versions},
 };
-use clap::Subcommand;
+use clap::{Args, Subcommand};
 use serde::Serialize;
 use std::path::PathBuf;
 
@@ -67,7 +66,7 @@ pub enum Command {
         #[arg(long)]
         open: bool,
     },
-    /// Open a project in the editor, with the version that belongs to it
+    /// Open a project in the editor, with the version that belongs to it. Waits until the window is there
     Open {
         /// Folder or title
         project: String,
@@ -84,10 +83,8 @@ pub enum Command {
         /// Folder or title
         project: String,
     },
-    /// Say whether this computer can run Skald: graphics card, driver, 3D or only 2D
+    /// Say whether this computer can run Skald: graphics card, driver, 2D and 3D, with which version
     Doctor,
-    /// List documentation, tutorials and examples
-    Learn,
     /// Update the Hub itself
     Update {
         /// Only say whether there is something new
@@ -95,16 +92,22 @@ pub enum Command {
         check: bool,
     },
     /// Show the settings, or change those that are given
-    Settings {
-        #[arg(long)]
-        language: Option<Lang>,
-        /// Folder for new projects
-        #[arg(long, value_name = "FOLDER")]
-        projects: Option<PathBuf>,
-        /// Look for a new Hub at every start
-        #[arg(long, value_name = "true|false")]
-        check_updates: Option<bool>,
-    },
+    Settings(Change),
+}
+
+#[derive(Args, Clone, Debug, Default, PartialEq)]
+pub struct Change {
+    #[arg(long)]
+    pub language: Option<Lang>,
+    /// Light, dark, or like the rest of the system
+    #[arg(long)]
+    pub appearance: Option<Appearance>,
+    /// Folder for new projects
+    #[arg(long, value_name = "FOLDER")]
+    pub projects: Option<PathBuf>,
+    /// Look for a new Hub at every start
+    #[arg(long, value_name = "true|false")]
+    pub check_updates: Option<bool>,
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -120,7 +123,6 @@ pub enum Answer {
     Opened(Project),
     Changed(Box<Changed>),
     Backup(Backup),
-    Learn(Vec<learn::Entry>),
     #[serde(untagged)]
     Versions(Box<Versions>),
     #[serde(untagged)]
@@ -144,26 +146,26 @@ pub fn run(hub: &Hub, command: &Command, job: &Job) -> Result<Answer> {
             let new = New { name: name.clone(), kind: kind.clone(), folder: folder.clone(), version: version.clone() };
             let made = projects::create(hub, &new, job)?;
             if *open {
-                Answer::Opened(projects::open(hub, &made.path.to_string_lossy())?)
+                Answer::Opened(projects::open(hub, &made.path.to_string_lossy(), job)?)
             } else {
                 Answer::Created(made)
             }
         }
-        Command::Open { project } => Answer::Opened(projects::open(hub, project)?),
+        Command::Open { project } => Answer::Opened(projects::open(hub, project, job)?),
         Command::Use { project, version } => Answer::Changed(Box::new(projects::change(hub, project, version, job)?)),
         Command::Backup { project } => Answer::Backup(projects::back_up(hub, project, job)?),
-        Command::Doctor => Answer::Report(Box::new(card::report(hub)?)),
-        Command::Learn => Answer::Learn(learn::list(hub)),
+        Command::Doctor => Answer::Report(Box::new(card::report(hub))),
         Command::Update { check: true } => Answer::Update(Box::new(update::check(hub)?)),
         Command::Update { check: false } => Answer::Update(Box::new(update::apply(hub, job)?)),
-        Command::Settings { language, projects, check_updates } => {
-            let mut s = settings::read(hub);
-            let before = s.clone();
-            s.language = language.or(s.language);
-            if let Some(folder) = projects {
+        Command::Settings(new) => {
+            let before = settings::read(hub);
+            let mut s = before.clone();
+            s.language = new.language.or(s.language);
+            s.appearance = new.appearance.unwrap_or(s.appearance);
+            if let Some(folder) = &new.projects {
                 s.projects = Some(std::path::absolute(folder).at(folder)?);
             }
-            s.check_updates = check_updates.unwrap_or(s.check_updates);
+            s.check_updates = new.check_updates.unwrap_or(s.check_updates);
             if s != before {
                 settings::write(hub, &s)?;
             }

@@ -11,6 +11,7 @@ pub struct Row<'a> {
     pub path: &'a str,
     pub when: String,
     pub version: Option<&'a str>,
+    pub tip: String,
     pub picture: Option<TextureHandle>,
     pub trouble: Option<String>,
     pub opens: bool,
@@ -27,7 +28,7 @@ pub fn show<T>(ui: &mut Ui, row: &Row, buttons: impl FnOnce(&mut Ui) -> Option<T
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::empty());
     let click = ui.interact(r, resp.id.with("row"), Sense::CLICK);
     let hot = row.opens && click.hovered();
-    let (fill, line) = if hot { (theme::RAISED, theme::EDGE) } else { (theme::STRIPE, theme::LINE) };
+    let (fill, line) = if hot { (theme::raised(), theme::edge()) } else { (theme::stripe(), theme::line()) };
     ui.painter().rect(r, 8.0, fill, Stroke::new(1.0, line), StrokeKind::Inside);
     let picture = Rect::from_min_size(r.min + vec2(10.0, 10.0), vec2(103.0, HIGH - 20.0));
     widgets::cover(ui, row.picture.as_ref(), icons::GAME_CONTROLLER, picture, CornerRadius::same(5));
@@ -38,18 +39,18 @@ pub fn show<T>(ui: &mut Ui, row: &Row, buttons: impl FnOnce(&mut Ui) -> Option<T
     let hit = buttons(&mut inside);
     if let Some(v) = row.version.filter(|_| row.trouble.is_none()) {
         inside.add_space(4.0);
-        widgets::badge(&mut inside, v, theme::WEAK);
+        widgets::badge(&mut inside, &format!("Skald {v}"), theme::weak()).on_hover_text(&row.tip);
     }
 
     let at = picture.right_top() + vec2(16.0, 0.0);
     let wide = inside.min_rect().left() - at.x - 16.0;
-    let title = widgets::cut(ui, row.title, theme::bold(15.0), theme::BRIGHT, wide);
-    ui.painter().galley(at, title, theme::BRIGHT);
-    let path = widgets::cut(ui, row.path, theme::body(12.0), theme::WEAK, wide);
-    ui.painter().galley(at + vec2(0.0, 22.0), path, theme::WEAK);
+    let title = widgets::cut(ui, row.title, theme::bold(15.0), theme::bright(), wide);
+    ui.painter().galley(at, title, theme::bright());
+    let path = widgets::cut(ui, row.path, theme::body(12.0), theme::weak(), wide);
+    ui.painter().galley(at + vec2(0.0, 22.0), path, theme::weak());
     let (words, color) = match &row.trouble {
-        Some(t) => (t.as_str(), theme::WARN),
-        None => (row.when.as_str(), theme::FAINT),
+        Some(t) => (t.as_str(), theme::warn()),
+        None => (row.when.as_str(), theme::faint()),
     };
     let last = widgets::cut(ui, words, theme::body(12.0), color, wide);
     ui.painter().galley(at + vec2(0.0, 41.0), last, color);

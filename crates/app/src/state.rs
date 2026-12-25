@@ -1,5 +1,5 @@
 use crate::{
-    Dialog, Form, keys,
+    Dialog, Form, bar, keys,
     notices::{self, Notices},
     pages,
     pictures::Pictures,
@@ -10,8 +10,13 @@ use crate::{
 use clap::ValueEnum;
 use egui::{CentralPanel, Context, Frame, Margin, Panel, Ui};
 use skald_hub_core::{
-    Command, Fail, Hub, card::Report, engine::Kind, learn::Entry, projects::Project, settings::Settings,
-    update::Update, versions::Versions,
+    Change, Command, Fail, Hub,
+    card::{Able, Report},
+    engine::Kind,
+    projects::Project,
+    settings::{Appearance, Settings},
+    update::Update,
+    versions::Versions,
 };
 use std::{
     collections::HashMap,
@@ -28,7 +33,6 @@ pub enum Page {
     New,
     Versions,
     Pc,
-    Learn,
     Settings,
 }
 
@@ -39,9 +43,32 @@ pub struct Data {
     pub projects: Option<Vec<Project>>,
     pub report: Option<Result<Report, Fail>>,
     pub kinds: HashMap<String, Vec<Kind>>,
-    pub learn: Vec<Entry>,
     pub update: Option<Update>,
     pub settings: Settings,
+}
+
+impl Data {
+    fn able(&self, version: &str) -> Able {
+        match &self.report {
+            Some(Ok(r)) => r.able(version),
+            _ => Able { flat: true, solid: true },
+        }
+    }
+    fn fits(&self, p: &Project, version: &str) -> bool {
+        let able = self.able(version);
+        if p.flat == Some(false) { able.solid } else { able.flat }
+    }
+    pub fn own(&self, p: &Project) -> Option<String> {
+        p.version.clone().or_else(|| self.versions.installed.first().map(|v| v.id.clone()))
+    }
+    pub fn runs(&self, p: &Project) -> bool {
+        self.own(p).is_none_or(|v| self.fits(p, &v))
+    }
+    pub fn better(&self, p: &Project) -> Option<String> {
+        let own = self.own(p);
+        let mut others = self.versions.installed.iter().filter(|v| own.as_ref() != Some(&v.id));
+        others.find(|v| self.fits(p, &v.id)).map(|v| v.id.clone())
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -58,6 +85,8 @@ pub struct Window {
     pub dialog: Option<Dialog>,
     pub form: Form,
     pub search: String,
+    pub own_bar: bool,
+    pub look: Option<Appearance>,
     pub(crate) say: Say,
     pub(crate) work: Work,
     pub(crate) notices: Notices,
@@ -80,6 +109,8 @@ impl Window {
             dialog: None,
             form: Form::default(),
             search: String::new(),
+            own_bar: true,
+            look: None,
             work: Work::default(),
             notices: Notices::default(),
             pictures: Pictures::default(),
@@ -96,7 +127,25 @@ impl Window {
         self.then(ctx, command, None);
     }
     pub fn then(&mut self, ctx: &Context, command: Command, then: Option<Command>) {
+        if matches!(command, Command::Open { .. }) {
+            self.notices.forget_editor();
+        }
         self.work.start(ctx, &self.hub, command, then);
+    }
+    pub fn able(&self, version: &str) -> Able {
+        self.data.able(version)
+    }
+    pub(crate) fn know(&mut self, versions: Versions) {
+        self.data.versions = versions;
+        if let Some(Ok(r)) = &mut self.data.report {
+            r.look(&self.data.versions);
+        }
+    }
+    pub(crate) fn notes(&mut self, ctx: &Context, id: &str) {
+        self.dialog = Some(Dialog::Notes(id.into()));
+        if self.data.versions.release(id).is_none_or(|r| r.text.is_none()) {
+            self.start(ctx, Command::List { refresh: true });
+        }
     }
     pub fn idle(&self) -> bool {
         self.began && self.work.idle()
@@ -109,7 +158,6 @@ impl Window {
         self.start(ctx, Command::Projects);
         self.start(ctx, Command::List { refresh: false });
         self.start(ctx, Command::Doctor);
-        self.start(ctx, Command::Learn);
         if self.data.settings.check_updates {
             self.start(ctx, Command::Update { check: true });
         }
@@ -154,18 +202,25 @@ impl Window {
             For::Add => self.start(ctx, Command::Add { folder }),
             For::Form => self.form.folder = Some(folder),
             For::Settings => {
-                let change = Command::Settings { language: None, projects: Some(folder), check_updates: None };
-                self.start(ctx, change);
+                let new = Change { projects: Some(folder), ..Change::default() };
+                self.start(ctx, Command::Settings(new));
             }
         }
     }
     pub fn ui(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
+        if theme::wear(&ctx, self.look.unwrap_or(self.data.settings.appearance)) {
+            ui.reset_style();
+            ctx.request_repaint();
+        }
         if !self.began {
             self.begin(&ctx);
         }
         for done in self.work.done() {
             self.take(&ctx, done);
+        }
+        for e in self.work.late() {
+            self.fell(&ctx, &e);
         }
         self.picked(&ctx);
         let focused = ctx.input(|i| i.focused);
@@ -176,15 +231,21 @@ impl Window {
         if self.dialog.is_none() {
             keys::handle(self, &ctx);
         }
-        let frame = Frame::new().fill(theme::GAP).inner_margin(Margin::symmetric(12, 16));
+        if self.own_bar {
+            bar::under(ui);
+        }
+        let frame = Frame::new().fill(theme::gap()).inner_margin(Margin::symmetric(12, 16));
         let panel = Panel::left("side").exact_size(side::WIDE).resizable(false).show_separator_line(false);
         panel.frame(frame).show(ui, |ui| side::show(self, ui));
-        let frame = Frame::new().fill(theme::PANEL);
+        let frame = Frame::new().fill(theme::panel());
         CentralPanel::default().frame(frame).show(ui, |ui| {
             pages::show(self, ui);
         });
         notices::news(self, &ctx);
         crate::dialogs::show(self, &ctx);
+        if self.own_bar {
+            bar::over(self, &ctx);
+        }
     }
     pub fn close(&self) {
         self.work.stop();
@@ -194,6 +255,9 @@ impl Window {
 impl eframe::App for Window {
     fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
         Window::ui(self, ui);
+    }
+    fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] {
+        theme::panel().to_normalized_gamma_f32()
     }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
         self.close();

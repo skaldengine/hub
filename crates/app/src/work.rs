@@ -1,7 +1,7 @@
-use skald_hub_core::{Answer, Command, Fail, Hub, Job, run};
+use skald_hub_core::{Answer, Command, Fail, Hub, Job, editor::Editor, run};
 use std::sync::{
     Arc,
-    mpsc::{Receiver, TryRecvError, channel},
+    mpsc::{Receiver, Sender, TryRecvError, channel},
 };
 
 pub struct Task {
@@ -17,9 +17,15 @@ pub struct Done {
     pub answer: Result<Answer, Fail>,
 }
 
-#[derive(Default)]
 pub struct Work {
     tasks: Vec<Task>,
+    late: (Sender<Fail>, Receiver<Fail>),
+}
+
+impl Default for Work {
+    fn default() -> Self {
+        Self { tasks: vec![], late: channel() }
+    }
 }
 
 impl Work {
@@ -31,9 +37,14 @@ impl Work {
         let job = Arc::new(Job::default());
         let (hub, ctx) = (hub.clone(), ctx.clone());
         let (own_job, own_command) = (job.clone(), command.clone());
+        let late = self.late.0.clone();
         std::thread::spawn(move || {
             send.send(run(&hub, &own_command, &own_job)).ok();
             ctx.request_repaint();
+            if let Some(e) = own_job.kept().and_then(Editor::watch) {
+                late.send(e).ok();
+                ctx.request_repaint();
+            }
         });
         self.tasks.push(Task { command, then, job, answer });
     }
@@ -49,6 +60,9 @@ impl Work {
             false
         });
         all
+    }
+    pub fn late(&self) -> Vec<Fail> {
+        self.late.1.try_iter().collect()
     }
     pub fn find(&self, is: impl Fn(&Command) -> bool) -> Option<&Task> {
         self.tasks.iter().find(|t| is(&t.command))

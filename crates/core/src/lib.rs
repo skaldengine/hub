@@ -1,13 +1,13 @@
 pub mod busy;
 pub mod card;
 pub mod command;
+pub mod editor;
 pub mod engine;
 pub mod fail;
 pub mod fetch;
 pub mod files;
 pub mod hub;
 pub mod job;
-pub mod learn;
 pub mod net;
 pub mod projects;
 pub mod releases;
@@ -18,7 +18,7 @@ pub mod unpack;
 pub mod update;
 pub mod versions;
 
-pub use command::{Answer, Command, run};
+pub use command::{Answer, Change, Command, run};
 pub use fail::{Fail, Result};
 pub use hub::Hub;
 pub use job::{Job, Look, Stage};

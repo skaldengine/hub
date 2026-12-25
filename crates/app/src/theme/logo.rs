@@ -3,7 +3,7 @@ use std::sync::OnceLock;
 
 const SVG: &str = include_str!("../../../../assets/logo.svg");
 const BOX: f32 = 256.0;
-pub const GOLD: Color32 = Color32::from_rgb(0xf2, 0xa5, 0x41);
+const GOLD: Color32 = super::DARK.logo;
 const FINE: usize = 8;
 
 pub fn paint(ui: &Ui, r: Rect) {
@@ -13,11 +13,11 @@ pub fn paint(ui: &Ui, r: Rect) {
     ui.painter().image(t.id(), r, uv, Color32::WHITE);
 }
 fn texture(ctx: &Context, px: usize) -> TextureHandle {
-    let id = Id::unique(("logo", px));
+    let id = Id::unique(("logo", px, super::logo()));
     if let Some(t) = ctx.data(|d| d.get_temp::<TextureHandle>(id)) {
         return t;
     }
-    let img = ColorImage::new([px, px], raster(px).into_iter().map(|a| GOLD.gamma_multiply(a)).collect());
+    let img = ColorImage::new([px, px], raster(px).into_iter().map(|a| super::logo().gamma_multiply(a)).collect());
     let t = ctx.load_texture("logo", img, TextureOptions::LINEAR);
     ctx.data_mut(|d| d.insert_temp(id, t.clone()));
     t

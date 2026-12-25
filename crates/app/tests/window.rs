@@ -1,36 +1,19 @@
-use egui::{Key, Modifiers, Role, vec2};
-use egui_kittest::{Harness, kittest::Queryable};
-use skald_hub_app::{Dialog, Page, Window, theme};
-use skald_hub_core::{Command, Hub, Lang, projects, versions};
+mod help;
+
+use egui::{Key, Role, vec2};
+use egui_kittest::kittest::Queryable;
+use help::{click, open, settle, with};
+use skald_hub_app::{Dialog, Page};
+use skald_hub_core::{
+    Command, Hub, Lang,
+    card::{Asked, Report, judge},
+    projects,
+    versions::{self, Versions},
+};
 use skald_hub_trial::{Stage, Trick};
-use std::time::{Duration, Instant};
 
-type Test<'a> = Harness<'a, Window>;
-
-fn open(s: &Stage, size: egui::Vec2) -> Test<'static> {
-    let hub: Hub = Stage::hub_at(&s.hub.home, &s.server);
-    let mut window = Window::new(hub);
-    window.speak(Lang::En);
-    let builder = Harness::builder().with_size(size).with_context_setup(theme::apply);
-    let mut h = builder.build_ui_state(|ui, w: &mut Window| w.ui(ui), window);
-    settle(&mut h);
-    h
-}
-
-fn settle(h: &mut Test) {
-    let started = Instant::now();
-    let mut calm = 0;
-    while calm < 6 {
-        assert!(started.elapsed() < Duration::from_secs(60), "the window never comes to rest");
-        h.step();
-        calm = if h.state().idle() { calm + 1 } else { 0 };
-        std::thread::sleep(Duration::from_millis(5));
-    }
-}
-
-fn click(h: &mut Test, name: &str) {
-    h.get_by_label(name).click();
-    settle(h);
+fn nobody(names: Vec<String>) -> Report {
+    judge(Asked { names, ..Asked::default() }, &Versions::default())
 }
 
 #[test]
@@ -55,28 +38,36 @@ fn a_beginner_gets_from_nothing_to_an_open_project() {
     let all = projects::list(&s.hub);
     assert_eq!((all.len(), all[0].title.as_str(), all[0].version.as_deref()), (1, "my-game", Some("0.2.1")));
     assert_eq!(std::fs::read_to_string(all[0].path.join("kind.txt")).unwrap(), "racing");
-    assert!(all[0].path.join("edited.txt").is_file());
+    let edited = all[0].path.join("edited.txt");
+    let started = std::time::Instant::now();
+    while !edited.is_file() {
+        assert!(started.elapsed().as_secs() < 20, "the editor never started");
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+}
+
+fn tab_to(h: &mut help::Test, name: &str) {
+    let mut steps = 0;
+    while !h.get_by_label(name).is_focused() {
+        h.key_press(Key::Tab);
+        h.step();
+        steps += 1;
+        assert!(steps < 40, "Tab never reaches {name}");
+    }
+    h.key_press(Key::Enter);
+    settle(h);
 }
 
 #[test]
 fn everything_important_works_with_the_keyboard() {
     let s = Stage::with("keyboard", &["v0.2.1"]);
     let mut h = open(&s, vec2(1080.0, 720.0));
-    h.key_press_modifiers(Modifiers::COMMAND, Key::Num2);
-    settle(&mut h);
+    tab_to(&mut h, "Versions");
     assert_eq!(h.state().page, Page::Versions);
-    let mut steps = 0;
-    while !h.get_by_label("Install").is_focused() {
-        h.key_press(Key::Tab);
-        h.step();
-        steps += 1;
-        assert!(steps < 30, "Tab never reaches the button");
-    }
-    h.key_press(Key::Enter);
-    settle(&mut h);
+    tab_to(&mut h, "Install");
     assert_eq!(versions::installed(&s.hub).len(), 1);
-    h.key_press_modifiers(Modifiers::COMMAND, Key::N);
-    settle(&mut h);
+    tab_to(&mut h, "Projects");
+    tab_to(&mut h, "New project");
     assert_eq!(h.state().page, Page::New);
     assert!(h.get_by_role_and_label(Role::TextInput, "Name").is_focused());
     h.key_press(Key::Escape);
@@ -153,7 +144,7 @@ fn every_page_shows_in_both_languages_and_small() {
         let mut h = open(&s, size);
         for (lang, title) in [(Lang::En, "Settings"), (Lang::De, "Einstellungen")] {
             h.state_mut().speak(lang);
-            for page in [Page::Projects, Page::New, Page::Versions, Page::Pc, Page::Learn, Page::Settings] {
+            for page in [Page::Projects, Page::New, Page::Versions, Page::Pc, Page::Settings] {
                 h.state_mut().go(page);
                 settle(&mut h);
                 assert!(h.query_by_label("?").is_none(), "a text is missing on {page:?}");
@@ -167,17 +158,17 @@ fn every_page_shows_in_both_languages_and_small() {
 fn nothing_is_cut_off_at_the_right_edge() {
     let s = Stage::with("edge", &["v0.2.1"]);
     let mut h = open(&s, vec2(820.0, 560.0));
-    let nobody = skald_hub_core::card::judge(vec![], vec![], "test".into());
-    h.state_mut().data.report = Some(Ok(nobody));
+    h.state_mut().data.report = Some(Ok(nobody(vec![])));
     for lang in [Lang::En, Lang::De] {
         h.state_mut().speak(lang);
-        for page in [Page::Projects, Page::Versions, Page::Pc, Page::Learn, Page::Settings] {
+        for page in [Page::Projects, Page::Versions, Page::Pc, Page::Settings] {
             h.state_mut().go(page);
             settle(&mut h);
             for role in [Role::Link, Role::Button, Role::Label] {
                 for node in h.query_all_by_role(role) {
                     let edge = node.rect().right();
-                    assert!(edge < 790.0, "{page:?} {lang:?}: {edge} {node:?}");
+                    let of_window = node.rect().bottom() < 36.0;
+                    assert!(edge < 790.0 || of_window, "{page:?} {lang:?}: {edge} {node:?}");
                 }
             }
         }
@@ -201,12 +192,11 @@ fn the_settings_say_that_the_hub_is_new_only_when_asked() {
 fn a_missing_driver_is_told_on_the_first_page() {
     let s = Stage::with("driver", &["v0.2.1"]);
     let mut h = open(&s, vec2(1080.0, 720.0));
-    let report = |names: Vec<String>| skald_hub_core::card::judge(vec![], names, "test".into());
-    h.state_mut().data.report = Some(Ok(report(vec![])));
+    h.state_mut().data.report = Some(Ok(nobody(vec![])));
     settle(&mut h);
     h.get_by_label("No driver for the graphics card was found");
     h.get_by_label("NVIDIA");
-    h.state_mut().data.report = Some(Ok(report(vec!["AMD Radeon RX 6600".into()])));
+    h.state_mut().data.report = Some(Ok(nobody(vec!["AMD Radeon RX 6600".into()])));
     settle(&mut h);
     h.get_by_label("Get the driver");
     click(&mut h, "More about this");
@@ -217,11 +207,7 @@ fn a_missing_driver_is_told_on_the_first_page() {
 fn without_a_network_the_window_says_so_and_goes_on() {
     let s = Stage::new("dark");
     let hub = Hub::at(s.hub.home.clone(), Some("http://127.0.0.1:9".into()));
-    let mut window = Window::new(hub);
-    window.speak(Lang::En);
-    let builder = Harness::builder().with_size(vec2(1080.0, 720.0)).with_context_setup(theme::apply);
-    let mut h = builder.build_ui_state(|ui, w: &mut Window| w.ui(ui), window);
-    settle(&mut h);
+    let mut h = with(hub, vec2(1080.0, 720.0));
     h.get_by_label_contains("The server cannot be reached");
     h.get_by_label("Try again");
     h.state_mut().start(&egui::Context::default(), Command::Projects);
@@ -254,7 +240,8 @@ fn every_text_that_the_code_asks_for_exists() {
         let text = std::fs::read_to_string(&path).unwrap();
         for word in text.split('"').skip(1).step_by(2) {
             let Some((group, rest)) = word.split_once('.') else { continue };
-            let groups = ["app", "update", "welcome", "projects", "new", "versions", "remove", "use", "pc", "settings"];
+            let groups =
+                ["app", "update", "welcome", "projects", "new", "versions", "remove", "use", "pc", "notes", "settings"];
             let plain = |t: &str| t.chars().all(|c| c.is_ascii_lowercase() || c == '_');
             if groups.contains(&group) && !rest.is_empty() && plain(rest) && rest != "json" {
                 let key = skald_hub_core::text::find(Lang::De, word);

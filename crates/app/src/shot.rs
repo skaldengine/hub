@@ -39,6 +39,7 @@ impl Shot {
         let version = self.window.data.versions.installed.first().cloned();
         let dialog = match (self.dialog.as_deref(), project, version) {
             (Some("remove"), _, Some(v)) => Dialog::Remove(v),
+            (Some("notes"), _, _) => Dialog::Notes("0.2.1".into()),
             (Some("use"), Some(p), _) => Dialog::change(&p, &self.window.data),
             _ => return,
         };

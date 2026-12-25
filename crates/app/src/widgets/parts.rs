@@ -5,7 +5,7 @@ use crate::{
 };
 use egui::{
     Align, Align2, Color32, CornerRadius, CursorIcon, FontId, Frame, Galley, Layout, Margin, Rect, Response, RichText,
-    Sense, Stroke, StrokeKind, TextEdit, Ui, UiBuilder,
+    Role, Sense, Stroke, StrokeKind, TextEdit, Ui, UiBuilder, WidgetInfo,
     text::{LayoutJob, TextWrapping},
     vec2,
 };
@@ -16,19 +16,19 @@ pub fn head(ui: &mut Ui, title: &str, about: &str, right: impl FnOnce(&mut Ui)) 
     ui.horizontal(|ui| {
         ui.vertical(|ui| {
             ui.add_space(2.0);
-            ui.label(RichText::new(title).font(theme::bold(24.0)).color(theme::BRIGHT));
+            ui.label(RichText::new(title).font(theme::bold(24.0)).color(theme::bright()));
         });
         ui.with_layout(Layout::right_to_left(Align::Center), right);
     });
     if !about.is_empty() {
-        ui.label(RichText::new(about).color(theme::WEAK));
+        ui.label(RichText::new(about).color(theme::weak()));
     }
     ui.add_space(16.0);
 }
 
 pub fn heading(ui: &mut Ui, title: &str) {
     ui.add_space(12.0);
-    ui.label(RichText::new(title).font(theme::bold(14.5)).color(theme::BRIGHT));
+    ui.label(RichText::new(title).font(theme::bold(14.5)).color(theme::bright()));
     ui.add_space(4.0);
 }
 
@@ -49,7 +49,7 @@ pub fn wide(ui: &mut Ui, most: f32, add: impl FnOnce(&mut Ui)) {
 }
 
 pub fn card<R>(ui: &mut Ui, fill: Color32, add: impl FnOnce(&mut Ui) -> R) -> R {
-    let frame = Frame::new().fill(fill).stroke(Stroke::new(1.0, theme::LINE)).corner_radius(8);
+    let frame = Frame::new().fill(fill).stroke(Stroke::new(1.0, theme::line())).corner_radius(8);
     let inside = frame.inner_margin(Margin::symmetric(16, 12)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         add(ui)
@@ -58,8 +58,10 @@ pub fn card<R>(ui: &mut Ui, fill: Color32, add: impl FnOnce(&mut Ui) -> R) -> R 
 }
 
 pub fn badge(ui: &mut Ui, words: &str, color: Color32) -> Response {
+    let name = words;
     let words = ui.painter().layout_no_wrap(words.into(), theme::body(11.5), color);
     let (r, resp) = ui.allocate_exact_size(words.size() + vec2(14.0, 6.0), Sense::hover());
+    resp.widget_info(|| WidgetInfo::labeled(Role::Label, true, name));
     ui.painter().rect_filled(r, 9.0, color.gamma_multiply(0.14));
     ui.painter().galley(r.min + vec2(7.0, 3.0), words, color);
     resp
@@ -67,7 +69,7 @@ pub fn badge(ui: &mut Ui, words: &str, color: Color32) -> Response {
 
 pub fn bar(ui: &mut Ui, share: Option<f32>, high: f32) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), high), Sense::hover());
-    ui.painter().rect_filled(r, high / 2.0, theme::WELL);
+    ui.painter().rect_filled(r, high / 2.0, theme::well());
     let (from, to) = match share {
         Some(s) => (0.0, s.max(0.012)),
         None => {
@@ -76,16 +78,16 @@ pub fn bar(ui: &mut Ui, share: Option<f32>, high: f32) {
         }
     };
     let fill = Rect::from_x_y_ranges(r.left() + r.width() * from..=r.left() + r.width() * to, r.y_range());
-    ui.painter().rect_filled(fill, high / 2.0, theme::ACCENT);
+    ui.painter().rect_filled(fill, high / 2.0, theme::accent());
 }
 
 pub fn progress(ui: &mut Ui, say: Say, job: &core::Job) -> bool {
     let look = job.look();
     let mut stop = false;
     ui.horizontal(|ui| {
-        text(ui, say.t(look.stage.key()), theme::BRIGHT);
+        text(ui, say.t(look.stage.key()), theme::bright());
         if look.total > 0 {
-            text(ui, format!("{} / {}", say.size(look.done), say.size(look.total)), theme::WEAK);
+            text(ui, format!("{} / {}", say.size(look.done), say.size(look.total)), theme::weak());
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let may = matches!(look.stage, core::Stage::Download | core::Stage::Unpack | core::Stage::Backup);
@@ -94,7 +96,7 @@ pub fn progress(ui: &mut Ui, say: Say, job: &core::Job) -> bool {
             }
             if look.stage == core::Stage::Download && look.speed > 0 {
                 let left = look.seconds.map(|s| format!(" · {}", say.left(s))).unwrap_or_default();
-                text(ui, format!("{}/s{left}", say.size(look.speed)), theme::WEAK);
+                text(ui, format!("{}/s{left}", say.size(look.speed)), theme::weak());
             }
         });
     });
@@ -130,9 +132,9 @@ pub fn field_id(name: &str) -> egui::Id {
 pub fn field(ui: &mut Ui, sign: Option<&str>, words: &mut String, hint: &str, name: &str) -> Response {
     let id = field_id(name);
     let focus = ui.memory(|m| m.has_focus(id));
-    let line = if focus { theme::ACCENT } else { theme::EDGE };
+    let line = if focus { theme::accent_ink() } else { theme::edge() };
     let (r, around) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::CLICK);
-    ui.painter().rect(r, 5.0, theme::WELL, Stroke::new(1.0, line), StrokeKind::Inside);
+    ui.painter().rect(r, 5.0, theme::well(), Stroke::new(1.0, line), StrokeKind::Inside);
     let mut inside = r.shrink2(vec2(11.0, 0.0));
     if let Some(sign) = sign {
         ui.painter().text(
@@ -140,7 +142,7 @@ pub fn field(ui: &mut Ui, sign: Option<&str>, words: &mut String, hint: &str, na
             Align2::CENTER_CENTER,
             sign,
             theme::body(15.0),
-            theme::WEAK,
+            theme::weak(),
         );
         inside.min.x += 23.0;
     }
@@ -162,8 +164,8 @@ pub fn field(ui: &mut Ui, sign: Option<&str>, words: &mut String, hint: &str, na
 pub fn marks(ui: &mut Ui) {
     let all = &mut ui.visuals_mut().widgets;
     for look in [&mut all.inactive, &mut all.hovered] {
-        look.bg_fill = theme::WELL;
-        look.bg_stroke = Stroke::new(1.0, theme::WEAK);
+        look.bg_fill = theme::well();
+        look.bg_stroke = Stroke::new(1.0, theme::weak());
     }
 }
 
@@ -171,21 +173,34 @@ pub fn fact(ui: &mut Ui, name: &str, value: &str) {
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(130.0, 22.0), Sense::hover());
         let font = theme::body(13.5);
-        ui.painter().text(r.left_center(), Align2::LEFT_CENTER, name, font, theme::WEAK);
-        ui.add(egui::Label::new(RichText::new(value).color(theme::BRIGHT)).selectable(true).wrap());
+        ui.painter().text(r.left_center(), Align2::LEFT_CENTER, name, font, theme::weak());
+        ui.add(egui::Label::new(RichText::new(value).color(theme::bright())).selectable(true).wrap());
     });
 }
 
 pub fn note(ui: &mut Ui, sign: &str, color: Color32, add: impl FnOnce(&mut Ui)) {
-    let frame = Frame::new().fill(theme::RAISED).stroke(Stroke::new(1.0, theme::LINE));
+    note_with(ui, sign, color, add, |_| ());
+}
+
+pub fn note_with<R>(
+    ui: &mut Ui,
+    sign: &str,
+    color: Color32,
+    add: impl FnOnce(&mut Ui),
+    below: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    let frame = Frame::new().fill(theme::raised()).stroke(Stroke::new(1.0, theme::line()));
     let frame = frame.corner_radius(CornerRadius::same(8)).inner_margin(Margin::symmetric(14, 9));
-    frame.show(ui, |ui| {
-        ui.set_width(ui.available_width());
-        ui.horizontal(|ui| {
-            icon(ui, sign, theme::solid(18.0), color);
-            add(ui);
-        });
-    });
+    frame
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                icon(ui, sign, theme::solid(18.0), color);
+                add(ui);
+            });
+            below(ui)
+        })
+        .inner
 }
 
 pub fn menu(ui: &mut Ui, tip: &str, add: impl FnOnce(&mut Ui)) {

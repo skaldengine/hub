@@ -7,7 +7,8 @@ pub use list::{Project, add, find, forget, list};
 
 use crate::{
     Hub, Job, Stage, busy,
-    engine::{Engine, Kind, last_words},
+    editor::Editor,
+    engine::{Engine, Kind},
     fail::{At, Fail, Result},
     files, settings, versions,
 };
@@ -15,10 +16,7 @@ use serde::Serialize;
 use std::{
     fs,
     path::{Path, PathBuf},
-    time::{Duration, Instant},
 };
-
-const WATCH: Duration = Duration::from_millis(2500);
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct Changed {
@@ -64,31 +62,20 @@ pub fn create(hub: &Hub, new: &New, job: &Job) -> Result<Project> {
     }
     hub.needs_room(&folder, 100_000_000)?;
     let made = Engine::of(&v).create(&folder, &new.name, new.kind.as_deref())?;
+    if v.nightly {
+        game::write_engine(&made, &v.id)?;
+    }
     list::note(hub, &made, Some(&v.id), true)
 }
 
-pub fn open(hub: &Hub, wish: &str) -> Result<Project> {
+pub fn open(hub: &Hub, wish: &str, job: &Job) -> Result<Project> {
     let project = find(hub, wish)?;
     if !project.here {
         return Err(Fail::new("project_gone").with("path", project.path.display()));
     }
     let v = version_or_newest(hub, project.version.as_deref())?;
-    let name = project.path.file_name().unwrap_or_default().to_string_lossy().into_owned();
-    let log = hub.logs().join(format!("{name}.log"));
-    let mut child = Engine::of(&v).edit(&project.path, &log)?;
-    let started = Instant::now();
-    while started.elapsed() < WATCH {
-        if let Ok(Some(status)) = child.try_wait() {
-            if status.success() {
-                break;
-            }
-            let text = fs::read(&log).unwrap_or_default();
-            let detail = last_words(&String::from_utf8_lossy(&text));
-            return Err(Fail::new("editor_ended").with("version", &v.id).with("detail", detail));
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    std::thread::spawn(move || child.wait());
+    job.stage(Stage::Start, 0);
+    Editor::start(hub, &project, &v)?.appear(job)?;
     list::note(hub, &project.path, Some(&v.id), true)
 }
 

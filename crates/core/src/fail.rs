@@ -23,6 +23,9 @@ impl Fail {
     pub fn say(&self, lang: Lang) -> String {
         text::fill(lang, &format!("fail.{}", self.code), &self.values)
     }
+    pub fn value(&self, name: &str) -> Option<&str> {
+        self.values.iter().find(|v| v.0 == name).map(|v| v.1.as_str())
+    }
     pub fn passes(&self) -> bool {
         matches!(self.code, "offline" | "server_down")
     }

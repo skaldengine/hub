@@ -3,20 +3,31 @@ use crate::{
     fail::{At, Result},
     files, text,
 };
+use clap::ValueEnum;
 use serde::{Deserialize, Serialize};
 use std::{fs, path::PathBuf};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize, ValueEnum)]
+#[serde(rename_all = "lowercase")]
+pub enum Appearance {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Settings {
     pub language: Option<Lang>,
+    pub appearance: Appearance,
     pub projects: Option<PathBuf>,
     pub check_updates: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { language: None, projects: None, check_updates: true }
+        Self { language: None, appearance: Appearance::System, projects: None, check_updates: true }
     }
 }
 
@@ -32,6 +43,7 @@ impl Settings {
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct Shown {
     pub language: Option<Lang>,
+    pub appearance: Appearance,
     pub projects: PathBuf,
     pub check_updates: bool,
     pub home: PathBuf,
@@ -51,5 +63,6 @@ pub fn write(hub: &Hub, s: &Settings) -> Result<()> {
 pub fn show(hub: &Hub) -> Shown {
     let s = read(hub);
     let projects = s.projects(hub);
-    Shown { language: s.language, projects, check_updates: s.check_updates, home: hub.home.clone() }
+    let home = hub.home.clone();
+    Shown { language: s.language, appearance: s.appearance, projects, check_updates: s.check_updates, home }
 }

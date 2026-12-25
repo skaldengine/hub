@@ -1,5 +1,13 @@
-use skald_hub_core::{Hub, Job, engine::Engine, files, versions};
-use skald_hub_trial::{Release, Running, Stage, Trick, stage::RELEASES};
+use skald_hub_core::{
+    Hub, Job,
+    card::{self, Runs, Verdict},
+    engine::Engine,
+    files, versions,
+};
+use skald_hub_trial::{
+    Release, Running, Stage, Trick,
+    stage::{FOR_2D, FOR_3D, RELEASES, laptop},
+};
 use std::{fs, time::Duration};
 
 fn ids(hub: &Hub) -> Vec<String> {
@@ -144,9 +152,50 @@ fn what_does_not_exist_for_this_system_says_so() {
 fn the_engine_answers_about_the_card() {
     let s = Stage::with("card", &["v0.2.1"]);
     let v = s.install("0.2.1");
-    let r = skald_hub_core::card::report(&s.hub).unwrap();
-    assert_eq!((r.verdict.key(), r.checked_by.as_str()), ("solid", "skald 0.2.1"));
+    let r = card::report(&s.hub);
+    assert_eq!((r.verdict, r.checked_by.as_str()), (Verdict::Solid, "skald 0.2.1"));
     assert_eq!(r.card.unwrap().name, "Test Card 9000");
     fs::write(v.folder.join("no-doctor"), "").unwrap();
     assert!(Engine::of(&v).doctor().unwrap_err().to_string().contains("no device"));
+    assert!(card::report(&s.hub).checked_by.starts_with("skald-hub"));
+}
+
+#[test]
+fn a_weak_laptop_gets_its_answer_for_every_version() {
+    let mut s = Stage::new("weak");
+    s.publish(Release::on("v0.2.1", &laptop("1.3.267", &FOR_3D, &FOR_2D)));
+    s.install("0.2.1");
+    let r = card::report(&s.hub);
+    assert_eq!((r.verdict, r.flat, r.solid), (Verdict::Later, Runs::From { version: "0.3.0".into() }, Runs::Soon));
+    s.publish(Release::on("v0.3.0", &laptop("1.3.267", &FOR_3D, &[])));
+    versions::list(&s.hub, true);
+    let r = card::report(&s.hub);
+    assert_eq!((r.verdict, r.flat.to_install()), (Verdict::Later, Some("0.3.0")));
+    s.install("0.3.0");
+    let r = card::report(&s.hub);
+    assert_eq!((r.verdict, r.checked_by.as_str()), (Verdict::Flat, "skald 0.3.0"));
+    assert!(r.able("0.3.0").flat && !r.able("0.3.0").solid && !r.able("0.2.1").flat);
+}
+
+#[test]
+fn new_rules_come_without_a_new_hub() {
+    let mut s = Stage::new("rules");
+    s.publish(Release::on("v0.2.1", &laptop("1.3.267", &FOR_3D, &FOR_2D)));
+    s.install("0.2.1");
+    s.server.put("/needs.toml", "<html>");
+    assert_eq!(card::report(&s.hub).flat, Runs::From { version: "0.3.0".into() });
+    let rules = "needs = [{ from = '0.2.0', flat = ['Vulkan 1.3'] }, { from = '0.2.5', flat = ['Vulkan 1.3'] }]";
+    s.server.put("/needs.toml", rules);
+    let r = card::report(&s.hub);
+    let soon = Runs::From { version: "0.2.5".into() };
+    assert_eq!((&r.flat, &r.solid), (&soon, &soon));
+}
+
+#[test]
+fn the_notes_of_a_version_are_kept_for_the_time_without_a_network() {
+    let s = Stage::with("notes", &["v0.2.1"]);
+    assert!(versions::list(&s.hub, true).release("0.2.1").unwrap().text.as_ref().unwrap().contains("## Fixed"));
+    s.server.trick(RELEASES, Trick::Status(500), 9);
+    let old = versions::list(&s.hub, true);
+    assert!(old.fail.is_some() && old.release("0.2.1").unwrap().text.is_some());
 }

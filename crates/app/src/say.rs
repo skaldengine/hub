@@ -1,4 +1,4 @@
-use skald_hub_core::{Lang, text};
+use skald_hub_core::{Lang, releases::NIGHTLY, text};
 use std::fmt::Display;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -44,6 +44,9 @@ impl Say {
             if seconds < 90 { ("versions.seconds", seconds.max(1)) } else { ("versions.minutes", seconds / 60) };
         let time = self.f(key, &[("n", &n)]);
         self.f("versions.left", &[("time", &time)])
+    }
+    pub fn version(self, id: &str) -> String {
+        if id == NIGHTLY { self.t("versions.nightly_name").into() } else { format!("Skald {id}") }
     }
     pub fn kind(self, name: &str, about: &str) -> (String, String) {
         let find = |what: &str| text::find(self.0, &format!("kind.{name}.{what}")).map(String::from);

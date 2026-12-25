@@ -2,23 +2,41 @@ use crate::{
     fail::{At, Fail, Result},
     files,
 };
+use semver::Version;
 use std::{
     fs,
     path::{Path, PathBuf},
 };
 use toml_edit::{DocumentMut, value};
 
+const REFUSES_ENGINE: Version = Version::new(0, 2, 1);
+
 #[derive(Default)]
 pub struct Game {
     pub title: Option<String>,
     pub engine: Option<String>,
+    pub flat: Option<bool>,
 }
 
 pub fn read(project: &Path) -> Game {
     let text = fs::read_to_string(project.join("game.toml")).unwrap_or_default();
     let Ok(table) = text.parse::<toml::Table>() else { return Game::default() };
     let word = |key: &str| table.get(key)?.as_str().map(String::from).filter(|t| !t.is_empty());
-    Game { title: word("title"), engine: word("engine") }
+    Game { title: word("title"), engine: word("engine"), flat: word("start").and_then(|s| flat(project, &s)) }
+}
+
+fn flat(project: &Path, start: &str) -> Option<bool> {
+    let scene = project.join("scenes").join(start);
+    let parts = fs::read_dir(&scene).into_iter().flatten().flatten().map(|f| f.path());
+    let parts = parts.filter(|p| p.extension().is_some_and(|e| e == "toml"));
+    let whole = std::iter::once(project.join("scenes").join(format!("{start}.toml")));
+    let texts: Vec<String> = whole.chain(parts).filter_map(|p| fs::read_to_string(p).ok()).collect();
+    let canvas = |l: &str| l.trim_start().starts_with("[canvas]") || l.trim_start().starts_with("[canvas.");
+    (!texts.is_empty()).then(|| texts.iter().any(|t| t.lines().any(canvas)))
+}
+
+pub fn refuses_engine(version: &str) -> bool {
+    Version::parse(version).is_ok_and(|v| v <= REFUSES_ENGINE)
 }
 
 pub fn write_engine(project: &Path, version: &str) -> Result<()> {
@@ -28,6 +46,10 @@ pub fn write_engine(project: &Path, version: &str) -> Result<()> {
         return Err(Fail::new("bad_game").with("path", file.display()));
     };
     let Some(old) = doc.get("engine").and_then(|i| i.as_value()).cloned() else { return Ok(()) };
+    if refuses_engine(version) {
+        doc.remove("engine");
+        return files::write(&file, doc.to_string().as_bytes());
+    }
     let mut new = value(version);
     if let Some(v) = new.as_value_mut() {
         *v.decor_mut() = old.decor().clone();
@@ -66,6 +88,8 @@ mod tests {
         write_engine(&dir, "0.3.0").unwrap();
         let text = fs::read_to_string(&file).unwrap();
         assert_eq!(text, "# mine\ntitle = \"A\"\nengine = \"0.3.0\" # of the engine\n[save]\nversion = 1\n");
+        write_engine(&dir, "0.2.1").unwrap();
+        assert_eq!(read(&dir).engine, None, "0.2.1 does not open a game with this key");
         write("title = \"A\"\n");
         write_engine(&dir, "0.3.0").unwrap();
         assert_eq!(fs::read_to_string(&file).unwrap(), "title = \"A\"\n");

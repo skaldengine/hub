@@ -1,7 +1,6 @@
 use crate::{
     Page, Window,
     form::Plan,
-    pages::none_runs_solid,
     pictures,
     state::For,
     theme::{self, icons},
@@ -16,7 +15,7 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
     let mut back = false;
     ui.horizontal(|ui| {
         back = widgets::icon_button(ui, icons::ARROW_LEFT, w.say.t("app.back")).clicked();
-        ui.label(RichText::new(w.say.t("new.title")).font(theme::bold(24.0)).color(theme::BRIGHT));
+        ui.label(RichText::new(w.say.t("new.title")).font(theme::bold(24.0)).color(theme::bright()));
     });
     if back {
         w.page = Page::Projects;
@@ -24,7 +23,7 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
     ui.add_space(12.0);
     let version = w.form.version.clone().or_else(|| w.data.versions.installed.first().map(|v| v.id.clone()));
     let Some(version) = version else {
-        widgets::text(ui, w.say.t("new.none"), theme::WARN);
+        widgets::text(ui, w.say.t("new.none"), theme::warn());
         if widgets::button(ui, Look::Main, None, w.say.t("new.to_versions")).clicked() {
             w.go(Page::Versions);
         }
@@ -52,10 +51,10 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
             if kinds.is_empty() {
                 ui.spinner();
             }
-            let narrow = none_runs_solid(&w.data);
+            let able = w.able(&version);
             let (flat, solid): (Vec<Kind>, Vec<Kind>) = kinds.into_iter().partition(|k| k.flat);
-            let groups = [("new.solid", solid, !narrow), ("new.flat", flat, true)];
-            let order = if narrow { [1, 0] } else { [0, 1] };
+            let groups = [("new.solid", solid, able.solid), ("new.flat", flat, able.flat)];
+            let order = if able.solid { [0, 1] } else { [1, 0] };
             for i in order {
                 let (title, all, runs) = &groups[i];
                 if !all.is_empty() {
@@ -69,9 +68,9 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
 
 fn group(w: &mut Window, ui: &mut Ui, title: &str, kinds: &[Kind], runs: bool) {
     ui.horizontal(|ui| {
-        ui.label(RichText::new(w.say.t(title)).font(theme::bold(14.5)).color(theme::BRIGHT));
+        ui.label(RichText::new(w.say.t(title)).font(theme::bold(14.5)).color(theme::bright()));
         if !runs {
-            widgets::badge(ui, w.say.t("new.not_here"), theme::WARN);
+            widgets::badge(ui, w.say.t("new.not_here"), theme::warn());
         }
     });
     ui.add_space(4.0);
@@ -89,6 +88,7 @@ fn group(w: &mut Window, ui: &mut Ui, title: &str, kinds: &[Kind], runs: bool) {
                 let tile = Tile { title: &title, about: &about, picture, icon: icons::GAME_CONTROLLER, on };
                 if widgets::tile(ui, wide, &tile).clicked() {
                     w.form.kind = k.name.clone();
+                    w.form.chosen = true;
                 }
             }
         });
@@ -99,14 +99,14 @@ fn group(w: &mut Window, ui: &mut Ui, title: &str, kinds: &[Kind], runs: bool) {
 
 fn label(ui: &mut Ui, words: &str) {
     ui.add_space(8.0);
-    widgets::text(ui, words, theme::WEAK);
+    widgets::text(ui, words, theme::weak());
 }
 
 fn form(w: &mut Window, ui: &mut Ui, kinds: &[Kind]) {
     let about = kinds.iter().find(|k| k.name == w.form.kind).map(|k| w.say.kind(&k.name, &k.about));
     if let Some((title, about)) = about {
-        ui.label(RichText::new(title).font(theme::bold(18.0)).color(theme::BRIGHT));
-        widgets::text(ui, about, theme::TEXT);
+        ui.label(RichText::new(title).font(theme::bold(18.0)).color(theme::bright()));
+        widgets::text(ui, about, theme::text());
         ui.add_space(6.0);
     }
     label(ui, w.say.t("new.name"));
@@ -120,14 +120,14 @@ fn form(w: &mut Window, ui: &mut Ui, kinds: &[Kind]) {
     label(ui, w.say.t("new.path"));
     let plan = w.plan();
     let (words, color) = match &plan {
-        Plan::Good(_, to) => (to.display().to_string(), theme::TEXT),
-        Plan::Taken(to) => (to.display().to_string(), theme::WARN),
-        Plan::BadName => (w.form_folder().display().to_string(), theme::TEXT),
+        Plan::Good(_, to) => (to.display().to_string(), theme::text()),
+        Plan::Taken(to) => (to.display().to_string(), theme::warn()),
+        Plan::BadName => (w.form_folder().display().to_string(), theme::text()),
     };
     ui.add(egui::Label::new(RichText::new(words).color(color).size(12.5)).wrap());
     match plan {
-        Plan::Taken(_) => drop(widgets::text(ui, w.say.t("new.name_taken"), theme::WARN)),
-        Plan::BadName => drop(widgets::text(ui, w.say.t("new.name_bad"), theme::WARN)),
+        Plan::Taken(_) => drop(widgets::text(ui, w.say.t("new.name_taken"), theme::warn())),
+        Plan::BadName => drop(widgets::text(ui, w.say.t("new.name_bad"), theme::warn())),
         Plan::Good(..) => {}
     }
     if widgets::button(ui, Look::Plain, Some(icons::FOLDER_OPEN), w.say.t("new.change")).clicked() {
@@ -143,18 +143,27 @@ fn form(w: &mut Window, ui: &mut Ui, kinds: &[Kind]) {
                 ui.selectable_value(&mut chosen, v.id.clone(), format!("Skald {}", v.id));
             }
         });
+        w.form.chosen |= w.form.version.as_ref() != Some(&chosen);
         w.form.version = Some(chosen);
+    }
+    let able = w.able(w.form.version.as_deref().unwrap_or_default());
+    let flat = kinds.iter().any(|k| k.flat && k.name == w.form.kind);
+    let runs = if flat { able.flat } else { able.solid };
+    if !runs && !kinds.is_empty() {
+        ui.add_space(12.0);
+        ui.add(egui::Label::new(RichText::new(w.say.t("new.only_create")).color(theme::warn())).wrap());
     }
     ui.add_space(18.0);
     if w.work.find(|c| matches!(c, Command::New { .. })).is_some() {
-        widgets::text(ui, w.say.t("new.creating"), theme::BRIGHT);
+        widgets::text(ui, w.say.t("new.creating"), theme::bright());
         widgets::bar(ui, None, 6.0);
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(33));
         return;
     }
     let good = matches!(w.plan(), Plan::Good(..)) && !kinds.is_empty();
-    let pressed = ui.add_enabled_ui(good, |ui| widgets::full(ui, Some(icons::PLUS), w.say.t("new.create")).clicked());
+    let words = w.say.t(if runs { "new.create" } else { "new.create_only" });
+    let pressed = ui.add_enabled_ui(good, |ui| widgets::full(ui, Some(icons::PLUS), words).clicked());
     if good && (pressed.inner || enter) {
-        w.create(ui.ctx());
+        w.create(ui.ctx(), runs);
     }
 }

@@ -1,7 +1,9 @@
 ﻿#ifndef Version
   #error Pass the version: ISCC /DVersion=0.1.0 hub.iss
 #endif
-#define Root "..\.."
+#ifndef Root
+  #define Root "..\.."
+#endif
 
 [Setup]
 AppId={{6B0E5C9B-3F5B-4C52-9C0B-2A7D3F1E8D41}

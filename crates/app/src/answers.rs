@@ -4,7 +4,7 @@ use crate::{
     say::Say,
     work::Done,
 };
-use egui::{Context, ViewportCommand};
+use egui::{Context, UserAttentionType, ViewportCommand};
 use skald_hub_core::{
     Answer, Command, Fail,
     update::Update,
@@ -25,14 +25,14 @@ impl Window {
     }
     fn again(&mut self, ctx: &Context) {
         let (trouble, fail) = (self.data.versions.trouble.take(), self.data.versions.fail.take());
-        self.data.versions = Versions { trouble, fail, ..versions::kept(&self.hub) };
+        self.know(Versions { trouble, fail, ..versions::kept(&self.hub) });
         self.start(ctx, Command::Projects);
     }
     fn good(&mut self, ctx: &Context, command: &Command, answer: Answer) {
         let say = self.say;
         match answer {
             Answer::Versions(all) => {
-                self.data.versions = *all;
+                self.know(*all);
                 self.data.asked = true;
             }
             Answer::Installed(v) => {
@@ -56,7 +56,12 @@ impl Window {
                 self.again(ctx);
                 self.tell(ctx, say.f("projects.forgotten", &[("title", &p.title)]), None);
             }
-            Answer::Created(p) | Answer::Opened(p) => {
+            Answer::Created(p) => {
+                self.again(ctx);
+                self.page = Page::Projects;
+                self.tell(ctx, say.f("projects.created", &[("title", &p.title)]), None);
+            }
+            Answer::Opened(p) => {
                 self.again(ctx);
                 if matches!(command, Command::New { .. }) && self.page == Page::New {
                     self.page = Page::Projects;
@@ -80,8 +85,14 @@ impl Window {
                 let id = if let Command::Kinds { version: Some(v) } = command { v.clone() } else { String::new() };
                 self.data.kinds.insert(id, all);
             }
-            Answer::Report(r) => self.data.report = Some(Ok(*r)),
-            Answer::Learn(all) => self.data.learn = all,
+            Answer::Report(mut r) => {
+                let known = &self.data.versions;
+                if !known.installed.is_empty() || !known.available.is_empty() {
+                    r.look(known);
+                }
+                self.data.report = Some(Ok(*r));
+                self.suggest();
+            }
             Answer::Update(u) => self.updated(ctx, command, *u),
             Answer::Settings(_) => {
                 self.data.settings = skald_hub_core::settings::read(&self.hub);
@@ -115,26 +126,38 @@ impl Window {
                 self.data.report = Some(Err(e));
                 return;
             }
-            Command::Projects | Command::Learn => return,
+            Command::Projects => return,
             Command::New { name, folder: Some(folder), .. } if folder.join(name).join("game.toml").is_file() => {
                 self.page = Page::Projects;
                 command = Command::Open { project: folder.join(name).to_string_lossy().into_owned() };
             }
             Command::Update { check: false } if e.code == "no_setup_here" => {
                 let page = self.data.update.as_ref().and_then(|u| u.notes.clone());
-                let act = page.map(Act::Page);
-                self.notices.add(Notice { good: false, text: e.say(self.say.0), act, until: None });
+                let acts = page.map(Act::Page).into_iter().collect();
+                self.notices.add(Notice { good: false, text: e.say(self.say.0), acts, until: None });
                 return;
             }
             _ => {}
         }
-        let act = Some(Act::Again(command, then));
-        self.notices.add(Notice { good: false, text: e.say(self.say.0), act, until: None });
+        if e.code.starts_with("editor_") {
+            self.fell(ctx, &e);
+            return;
+        }
+        let acts = vec![Act::Again(command, then)];
+        self.notices.add(Notice { good: false, text: e.say(self.say.0), acts, until: None });
+    }
+    pub(crate) fn fell(&mut self, ctx: &Context, e: &Fail) {
+        let log = e.value("log").map(|l| Act::Log(l.into()));
+        let change = e.value("project").map(|p| Act::Change(p.into()));
+        let acts = log.into_iter().chain(change).collect();
+        self.notices.forget_news();
+        self.notices.add(Notice { good: false, text: e.say(self.say.0), acts, until: None });
+        ctx.send_viewport_cmd(ViewportCommand::RequestUserAttention(UserAttentionType::Informational));
     }
     pub(crate) fn tell(&mut self, ctx: &Context, text: String, act: Option<Act>) {
         let long = if act.is_some() { 14.0 } else { 6.0 };
         let until = Some(ctx.input(|i| i.time) + long);
-        self.notices.add(Notice { good: true, text, act, until });
+        self.notices.add(Notice { good: true, text, acts: act.into_iter().collect(), until });
     }
 }
 

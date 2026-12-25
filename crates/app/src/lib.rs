@@ -1,7 +1,9 @@
 mod answers;
+mod bar;
 mod dialogs;
 mod form;
 mod keys;
+mod notes;
 mod notices;
 mod pages;
 mod pictures;
