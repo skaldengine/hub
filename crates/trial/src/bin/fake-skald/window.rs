@@ -4,6 +4,9 @@ pub fn open() {}
 #[cfg(not(windows))]
 pub fn breathe() {}
 
+#[cfg(not(windows))]
+pub fn tell() {}
+
 #[cfg(windows)]
 use std::ptr::{null, null_mut};
 #[cfg(windows)]
@@ -16,6 +19,12 @@ pub fn open() {
     // SAFETY: the class belongs to Windows, and both texts live as long as the program
     let window = unsafe { CreateWindowExW(0, kind, title, style, 60, 60, 640, 480, none, none, none, null()) };
     assert!(!window.is_null());
+}
+
+#[cfg(windows)]
+pub fn tell() {
+    // SAFETY: both texts live as long as the program
+    unsafe { MessageBoxW(null_mut(), w!("no graphics card for 3D"), w!("Skald"), MB_ICONERROR) };
 }
 
 #[cfg(windows)]

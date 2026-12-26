@@ -66,8 +66,13 @@ fn edit(own: &Path, project: &Path) {
     if wish("editor-quits").is_some() {
         return;
     }
-    wish("editor-waits");
-    window::open();
+    if wish("editor-tells").is_some() {
+        eprintln!("some line before\nError: no graphics card for 3D");
+        std::thread::spawn(window::tell);
+    } else {
+        wish("editor-waits");
+        window::open();
+    }
     let started = Instant::now();
     let on = || !own.join("close").exists() && own.join("doctor.json").exists();
     while on() && started.elapsed() < Duration::from_secs(30) {
