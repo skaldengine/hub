@@ -19,7 +19,7 @@ Get [Skald](https://github.com/skaldengine/skald), keep it up to date and start 
 
 From the [newest release](https://github.com/skaldengine/hub/releases/latest):
 
-**Windows 10 and 11.** Run `skald-hub-<version>-windows-x86_64-setup.exe`. It installs for you only, with an entry in the start menu and an uninstaller. The program is not signed, so Windows may warn you: *More info*, then *Run anyway*.
+**Windows 10 and 11.** Run `skald-hub-<version>-windows-x86_64-setup.exe`. It installs for you only, with an entry in the start menu and an uninstaller. The program is not signed, so Windows may warn you: *More info*, then *Run anyway*. If the setup does not start on your PC, unpack `skald-hub-<version>-windows-x86_64.zip` and start `skald-hub-app.exe`. That one does not update itself.
 
 **Linux.** Unpack `skald-hub-<version>-linux-x86_64.tar.gz` and run `./install.sh` in its folder. `./install.sh --remove` takes it away again. The engine has a package for Linux from version 0.3 on, and in the nightly.
 

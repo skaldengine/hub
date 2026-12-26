@@ -4,7 +4,10 @@ import re
 import subprocess
 import sys
 import tarfile
+import zipfile
 from pathlib import Path
+
+from imports import check
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "out"
@@ -17,11 +20,20 @@ def version():
 
 
 def windows(v):
+    name = f"skald-hub-{v}-windows-x86_64"
+    programs = [ROOT / "target/release" / p for p in ("skald-hub-app.exe", "skald-hub.exe")]
+    for program in programs:
+        check(program)
+    with zipfile.ZipFile(OUT / f"{name}.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for program in programs:
+            archive.write(program, f"{name}/{program.name}")
+        for text in ("LICENSE", "NOTICE"):
+            archive.write(ROOT / text, f"{name}/{text}.txt")
     tool = next((p for p in INNO if p.is_file()), None)
     if tool is None:
         sys.exit("Inno Setup 6 is missing: https://jrsoftware.org/isinfo.php")
     subprocess.run([tool, "/Q", f"/DVersion={v}", ROOT / "packaging/windows/hub.iss"], check=True)
-    return OUT / f"skald-hub-{v}-windows-x86_64-setup.exe"
+    return [OUT / f"{name}-setup.exe", OUT / f"{name}.zip"]
 
 
 def linux(v):
@@ -44,17 +56,20 @@ def linux(v):
             info = tarfile.TarInfo(f"{name}/{file}")
             info.size, info.mode, info.mtime = len(data), mode, int(source.stat().st_mtime)
             archive.addfile(info, io.BytesIO(data))
-    return to
+    return [to]
 
 
 def main():
     OUT.mkdir(exist_ok=True)
     v = version()
-    file = windows(v) if sys.platform == "win32" else linux(v)
-    total = hashlib.sha256(file.read_bytes()).hexdigest()
+    files = windows(v) if sys.platform == "win32" else linux(v)
+    sums = ""
+    for file in files:
+        total = hashlib.sha256(file.read_bytes()).hexdigest()
+        sums += f"{total} *{file.name}\n"
+        print(f"{file.name}: {file.stat().st_size / 1e6:.1f} MB, {total}")
     system = "windows" if sys.platform == "win32" else "linux"
-    (OUT / f"SHA256SUMS-{system}").write_text(f"{total} *{file.name}\n", encoding="utf-8", newline="\n")
-    print(f"{file.name}: {file.stat().st_size / 1e6:.1f} MB, {total}")
+    (OUT / f"SHA256SUMS-{system}").write_text(sums, encoding="utf-8", newline="\n")
 
 
 main()
