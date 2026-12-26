@@ -3155,7 +3155,7 @@ checksum = "cec46f711611ccc34f2e73b2c8a1ae785dc993c84467a374c7f9f70cc30acfb5"
 
 [[package]]
 name = "skald-hub"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "serde_json",
@@ -3166,7 +3166,7 @@ dependencies = [
 
 [[package]]
 name = "skald-hub-app"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "eframe",
@@ -3187,7 +3187,7 @@ dependencies = [
 
 [[package]]
 name = "skald-hub-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ash",
  "clap",
@@ -3209,7 +3209,7 @@ dependencies = [
 
 [[package]]
 name = "skald-hub-trial"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "flate2",
  "serde_json",
