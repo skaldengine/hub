@@ -31,7 +31,7 @@ The checksum lies in the same release as the file. It protects from broken downl
 
 ## How a project remembers its version
 
-If `game.toml` has a key `engine`, for example `engine = "0.3.0"`, that is the version. Engines up to 0.2.1 refuse keys they do not know, so the Hub writes this key only where it already exists, and removes it when a project goes back to one of them. A nightly writes the number of the last release into it, so the Hub replaces that with `nightly`. If the key names 0.2.1 or older, the project was made by a nightly and opens with it. For all other projects it remembers the version in its own list.
+If `game.toml` has a key `engine`, for example `engine = "0.3.0"`, that is the version. Every engine before 0.3.0 refuses keys it does not know, so the Hub writes this key only where it already exists, and removes it when a project goes back to one of those. The first nightly wrote the number of the last release into it, so the Hub replaces that with `nightly`. If the key names a version before 0.3.0, the project comes from a nightly and opens with it. For all other projects it remembers the version in its own list.
 
 When the version changes, the Hub
 
