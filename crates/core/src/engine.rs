@@ -115,6 +115,21 @@ pub fn quiet(c: Command) -> Command {
     c
 }
 
+#[cfg(windows)]
+pub fn keep_own_streams() {
+    use windows_sys::Win32::{
+        Foundation::{HANDLE_FLAG_INHERIT, SetHandleInformation},
+        System::Console::{GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE},
+    };
+    for stream in [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE] {
+        // SAFETY: a stream that is not there gives a handle that the second call refuses
+        unsafe { SetHandleInformation(GetStdHandle(stream), HANDLE_FLAG_INHERIT, 0) };
+    }
+}
+
+#[cfg(not(windows))]
+pub fn keep_own_streams() {}
+
 pub struct Said {
     pub good: bool,
     pub out: String,
