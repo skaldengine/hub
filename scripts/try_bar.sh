@@ -8,9 +8,6 @@ manager=$!
 "$root/target/release/skald-hub-app" --home "$home" --size 1000x700 &
 app=$!
 trap 'kill "$app" "$manager" 2>/dev/null; rm -rf "$home"' EXIT
-window=$(timeout 60 xdotool search --sync --onlyvisible --name '^Skald Hub$' | head -1)
-sleep 3
-timeout 10 xdotool windowactivate --sync "$window" || true
 place() {
     eval "$(xdotool getwindowgeometry --shell "$window")"
 }
@@ -31,6 +28,15 @@ drag() {
     done
     xdotool sleep 0.3 mouseup 1 sleep 0.7
 }
+window=
+for try in $(seq 60); do
+    window=$(timeout 5 xdotool search --onlyvisible --name '^Skald Hub$' 2>/dev/null | head -1) || true
+    test -z "$window" || break
+    sleep 1
+done
+must -n "$window"
+sleep 3
+timeout 10 xdotool windowactivate --sync "$window" || true
 say start
 x=$X y=$Y wide=$WIDTH
 drag $((X + 500)) $((Y + 15)) 100 50
