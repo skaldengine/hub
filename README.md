@@ -21,7 +21,7 @@ From the [newest release](https://github.com/skaldengine/hub/releases/latest):
 
 **Windows 10 and 11.** Run `skald-hub-<version>-windows-x86_64-setup.exe`. It installs for you only, with an entry in the start menu and an uninstaller. The program is not signed, so Windows may warn you: *More info*, then *Run anyway*.
 
-**Linux.** Unpack `skald-hub-<version>-linux-x86_64.tar.gz` and run `./install.sh` in its folder. `./install.sh --remove` takes it away again. The Hub runs in Linux, but there is no package of the engine for Linux yet.
+**Linux.** Unpack `skald-hub-<version>-linux-x86_64.tar.gz` and run `./install.sh` in its folder. `./install.sh --remove` takes it away again. The engine has a package for Linux from version 0.3 on, and in the nightly.
 
 ## Without a window
 
