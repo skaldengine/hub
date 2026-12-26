@@ -37,7 +37,7 @@ When the version changes, the Hub
 
 1. refuses if the old version is running,
 2. packs the project into `backups/`, without `dist/`, `.git/` and `cache/`, but with `cache/saves/`, and reads the file back,
-3. calls `skald upgrade` of the new version if that version has such a command,
+3. calls `skald upgrade --packages` of the new version if that version has such a command, so the game also gets the packages that the engine no longer brings itself. If only the old version has it, for example on the way from 0.3 to 0.2.2, the old one calls `skald upgrade --undo` until nothing is left to take back,
 4. writes the new version down.
 
 If something fails before the last step, the project keeps its old version and the message names the backup.

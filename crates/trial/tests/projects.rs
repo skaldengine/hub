@@ -115,7 +115,7 @@ fn another_version_makes_a_backup_first() {
 
     fs::write(old.folder.join("can-upgrade"), "").unwrap();
     assert!(change("0.3.0").unwrap().converted);
-    assert_eq!(fs::read_to_string(a.join("upgraded.txt")).unwrap(), "yes");
+    assert_eq!(fs::read_to_string(a.join("upgraded.txt")).unwrap(), "--packages");
 
     fs::write(new.folder.join("can-upgrade"), "").unwrap();
     fs::write(new.folder.join("upgrade-fails"), "").unwrap();
@@ -124,6 +124,33 @@ fn another_version_makes_a_backup_first() {
     assert!(e.to_string().contains("is too odd") && e.to_string().contains(".zip"), "{e}");
     assert_eq!(projects::find(&s.hub, "a").unwrap().version.as_deref(), Some("0.3.0"));
     assert_eq!(fs::read_dir(s.hub.backups()).unwrap().count(), 3);
+}
+
+#[test]
+fn a_project_that_goes_back_to_an_older_version_is_as_it_was() {
+    let s = Stage::with("back", &["v0.2.2", "v0.3.0"]);
+    s.install("0.2.2");
+    let new = s.install("0.3.0");
+    fs::write(new.folder.join("can-upgrade"), "").unwrap();
+    let a = s.game("a", "");
+    projects::add(&s.hub, &a).unwrap();
+    projects::change(&s.hub, "a", "0.2.2", &Job::default()).unwrap();
+    let change = |id: &str| projects::change(&s.hub, "a", id, &Job::default());
+    assert!(change("0.3.0").unwrap().converted);
+    assert!(a.join("upgraded.txt").is_file());
+    let back = change("0.2.2").unwrap();
+    assert!(back.converted && !a.join("upgraded.txt").exists());
+    assert_eq!(back.project.version.as_deref(), Some("0.2.2"));
+
+    change("0.3.0").unwrap();
+    fs::write(new.folder.join("upgrade-fails"), "").unwrap();
+    let e = change("0.2.2").unwrap_err();
+    assert!(e.code == "not_converted" && e.to_string().contains("is too odd"), "{e}");
+    assert_eq!(projects::find(&s.hub, "a").unwrap().version.as_deref(), Some("0.3.0"));
+
+    fs::remove_file(new.folder.join("upgrade-fails")).unwrap();
+    fs::remove_file(a.join("upgraded.txt")).unwrap();
+    assert!(!change("0.2.2").unwrap().converted);
 }
 
 #[test]

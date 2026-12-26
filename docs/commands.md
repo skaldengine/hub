@@ -13,7 +13,7 @@
 | `skald-hub add FOLDER` | Puts a project on the list |
 | `skald-hub forget PROJECT` | Takes a project off the list. Its folder stays |
 | `skald-hub open PROJECT` | Opens a project in the editor, with its own version, and waits until the window is there. If the editor ends before that, the error says how and with which last words of its log. In Linux, where the window cannot be seen, it waits five seconds |
-| `skald-hub use PROJECT VERSION` | Gives a project another version, after a backup |
+| `skald-hub use PROJECT VERSION` | Gives a project another version, after a backup. Old games are brought up to date, and on the way back to an older version they become what they were. `converted` says whether files of the game changed for it |
 | `skald-hub backup PROJECT` | Packs a project into a ZIP file |
 | `skald-hub doctor` | Says whether this computer can run Skald, 2D and 3D apart, and with which version |
 | `skald-hub update [--check]` | Updates the Hub itself |

@@ -14,6 +14,8 @@ use std::{
 
 const SHORT: Duration = Duration::from_secs(30);
 const LONG: Duration = Duration::from_secs(1800);
+const NOTHING_TO_UNDO: &str = "no upgrade of this game to take back";
+const MOST_UPGRADES: usize = 50;
 const FLAT: [&str; 5] = ["platformer2d", "topdown2d", "rpg2d", "metroidvania", "2d"];
 
 pub struct Engine {
@@ -72,7 +74,21 @@ impl Engine {
         help.lines().any(|l| l.split_whitespace().next() == Some("upgrade"))
     }
     pub fn upgrade(&self, project: &Path) -> Result<()> {
-        self.call(|c| c.current_dir(project).arg("--game").arg(project).arg("upgrade"), LONG).map(drop)
+        let help = self.call(|c| c.args(["upgrade", "--help"]), SHORT).unwrap_or_default();
+        self.change(project, help.contains("--packages").then_some("--packages"))
+    }
+    pub fn take_upgrades_back(&self, project: &Path) -> Result<usize> {
+        let nothing_left = |e: &Fail| e.value("detail").is_some_and(|d| d.contains(NOTHING_TO_UNDO));
+        for count in 0..MOST_UPGRADES {
+            match self.change(project, Some("--undo")) {
+                Err(e) if nothing_left(&e) => return Ok(count),
+                done => done?,
+            }
+        }
+        Ok(MOST_UPGRADES)
+    }
+    fn change(&self, project: &Path, how: Option<&str>) -> Result<()> {
+        self.call(|c| c.current_dir(project).arg("--game").arg(project).arg("upgrade").args(how), LONG).map(drop)
     }
     pub fn edit(&self, project: &Path, log: &Path) -> Result<Child> {
         let folder = log.parent().unwrap_or(log);
