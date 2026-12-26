@@ -138,6 +138,28 @@ fn a_project_of_the_nightly_opens_with_the_nightly() {
 }
 
 #[test]
+fn a_project_of_the_nightly_goes_to_0_2_2_without_the_key_it_refuses() {
+    let s = Stage::with("patch", &["v0.2.2", "nightly"]);
+    let (old, nightly) = (s.install("0.2.2"), s.install("nightly"));
+    fs::write(nightly.folder.join("writes-engine"), "nightly").unwrap();
+    let new = New { name: "a".into(), kind: None, folder: None, version: Some("nightly".into()) };
+    let p = projects::create(&s.hub, &new, &Job::default()).unwrap();
+    let game = p.path.join("game.toml");
+    let text = || fs::read_to_string(&game).unwrap();
+    let to_old = || projects::change(&s.hub, "a", "0.2.2", &Job::default()).unwrap();
+    assert_eq!(to_old().project.version.as_deref(), Some("0.2.2"));
+    assert!(!text().contains("engine"), "0.2.2 refuses a game with this key: {}", text());
+    projects::open(&s.hub, "a", &Job::default()).unwrap();
+    assert!(waits(&p.path.join("edited.txt")).ends_with("0.2.2"));
+    s.close(&old);
+
+    fs::write(&game, format!("engine = \"0.2.2\"\n{}", text())).unwrap();
+    assert_eq!(projects::list(&s.hub)[0].version.as_deref(), Some("nightly"), "Hub 0.1.0 had written the key");
+    assert_eq!(to_old().before.as_deref(), Some("nightly"));
+    assert!(!text().contains("engine"), "{}", text());
+}
+
+#[test]
 fn a_project_says_whether_it_is_in_2d() {
     let s = Stage::with("flat", &["v0.2.1"]);
     s.install("0.2.1");

@@ -9,7 +9,7 @@ use std::{
 };
 use toml_edit::{DocumentMut, value};
 
-const REFUSES_ENGINE: Version = Version::new(0, 2, 1);
+const READS_ENGINE: (u64, u64) = (0, 3);
 
 #[derive(Default)]
 pub struct Game {
@@ -36,7 +36,7 @@ fn flat(project: &Path, start: &str) -> Option<bool> {
 }
 
 pub fn refuses_engine(version: &str) -> bool {
-    Version::parse(version).is_ok_and(|v| v <= REFUSES_ENGINE)
+    Version::parse(version).is_ok_and(|v| (v.major, v.minor) < READS_ENGINE)
 }
 
 pub fn write_engine(project: &Path, version: &str) -> Result<()> {
@@ -78,6 +78,11 @@ mod tests {
     use super::*;
 
     #[test]
+    fn every_version_before_0_3_refuses_the_key() {
+        assert!(["0.1.0", "0.2.1", "0.2.2", "0.2.10"].into_iter().all(refuses_engine));
+        assert!(!["0.3.0-beta.1", "0.3.0", "0.10.0", "1.0.0", "nightly"].into_iter().any(refuses_engine));
+    }
+    #[test]
     fn the_version_is_changed_only_where_the_game_already_names_one() {
         let dir = std::env::temp_dir().join(format!("skald-hub-game-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
@@ -88,8 +93,11 @@ mod tests {
         write_engine(&dir, "0.3.0").unwrap();
         let text = fs::read_to_string(&file).unwrap();
         assert_eq!(text, "# mine\ntitle = \"A\"\nengine = \"0.3.0\" # of the engine\n[save]\nversion = 1\n");
-        write_engine(&dir, "0.2.1").unwrap();
-        assert_eq!(read(&dir).engine, None, "0.2.1 does not open a game with this key");
+        for old in ["0.2.1", "0.2.2"] {
+            write("title = \"A\"\nengine = \"nightly\"\n");
+            write_engine(&dir, old).unwrap();
+            assert_eq!(read(&dir).engine, None, "{old} does not open a game with this key");
+        }
         write("title = \"A\"\n");
         write_engine(&dir, "0.3.0").unwrap();
         assert_eq!(fs::read_to_string(&file).unwrap(), "title = \"A\"\n");
