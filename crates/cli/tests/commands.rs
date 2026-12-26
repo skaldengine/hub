@@ -1,6 +1,10 @@
 use serde_json::Value;
 use skald_hub_trial::Stage;
-use std::{path::Path, process::Command};
+use std::{
+    path::Path,
+    process::Command,
+    time::{Duration, Instant},
+};
 
 fn call(s: &Stage, args: &[&str]) -> (bool, Value, String) {
     let mut c = Command::new(env!("CARGO_BIN_EXE_skald-hub"));
@@ -39,6 +43,20 @@ fn an_agent_can_do_everything_without_a_window() {
     assert_eq!((&both["appearance"], &both["language"]), (&"light".into(), &"de".into()));
     assert_eq!(good(&["forget", "mygame"])["forgotten"]["path"], path);
     assert_eq!(good(&["remove", "0.2.0"])["removed"]["id"], "0.2.0");
+}
+
+#[test]
+fn whoever_reads_the_answer_does_not_wait_for_the_editor_to_close() {
+    let s = Stage::with("cli-open", &["v0.2.1"]);
+    for args in [["install", "0.2.1"].as_slice(), &["new", "mygame"]] {
+        assert!(call(&s, args).0);
+    }
+    let started = Instant::now();
+    let (good, json, err) = call(&s, &["open", "mygame"]);
+    assert!(good && json["opened"]["title"] == "mygame", "{err}");
+    let waited = started.elapsed();
+    s.close(&skald_hub_core::versions::find(&s.hub, "0.2.1").unwrap());
+    assert!(waited < Duration::from_secs(20), "the answer took {waited:?}, the editor stays for 30 s");
 }
 
 #[test]

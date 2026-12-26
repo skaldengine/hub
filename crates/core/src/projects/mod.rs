@@ -90,17 +90,22 @@ pub fn change(hub: &Hub, wish: &str, version: &str, job: &Job) -> Result<Changed
         return Ok(Changed { project, before, backup: None, converted: false });
     }
     let old = before.as_ref().and_then(|b| versions::find(hub, b).ok());
-    if let Some(old) = old.filter(|o| busy::runs(&versions::program(&o.folder))) {
-        return Err(Fail::new("still_runs").with("version", old.id));
+    if let Some(old) = old.as_ref().filter(|o| busy::runs(&versions::program(&o.folder))) {
+        return Err(Fail::new("still_runs").with("version", &old.id));
     }
     let backup = backup::make(hub, &project, job)?;
     job.stage(Stage::Convert, 0);
     let engine = Engine::of(&v);
-    let converted = engine.can_upgrade();
-    if converted {
-        let after = |e: Fail| Fail::new("not_converted").with("detail", e).with("backup", backup.file.display());
-        engine.upgrade(&project.path).map_err(after)?;
-    }
+    let old = old.as_ref().map(Engine::of);
+    let after = |e: Fail| Fail::new("not_converted").with("detail", e).with("backup", backup.file.display());
+    let converted = if engine.can_upgrade() {
+        engine.upgrade(&project.path).map(|()| true)
+    } else if let Some(old) = old.filter(Engine::can_upgrade) {
+        old.take_upgrades_back(&project.path).map(|count| count > 0)
+    } else {
+        Ok(false)
+    };
+    let converted = converted.map_err(after)?;
     game::write_engine(&project.path, &v.id)?;
     let project = list::note(hub, &project.path, Some(&v.id), false)?;
     Ok(Changed { project, before, backup: Some(backup.file), converted })

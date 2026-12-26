@@ -1,5 +1,9 @@
 use clap::Parser;
-use skald_hub_core::{Command, Fail, Hub, Job, card, engine::quiet, files, run, text};
+use skald_hub_core::{
+    Command, Fail, Hub, Job, card,
+    engine::{keep_own_streams, quiet},
+    files, run, text,
+};
 use std::{
     io::{IsTerminal, Write},
     path::PathBuf,
@@ -24,6 +28,7 @@ struct Args {
 
 fn main() -> ExitCode {
     card::child();
+    keep_own_streams();
     let args = Args::parse();
     let done = match &args.command {
         Some(command) => answer(&args, command),

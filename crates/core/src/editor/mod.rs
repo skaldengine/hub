@@ -19,13 +19,19 @@ const STEP: Duration = Duration::from_millis(100);
 #[derive(Clone, Copy)]
 pub struct Eyes {
     pub window: fn(u32) -> Option<bool>,
+    pub message: fn(u32) -> bool,
     pub blind: Duration,
     pub patience: Duration,
 }
 
 impl Default for Eyes {
     fn default() -> Self {
-        Self { window: window::of, blind: Duration::from_secs(5), patience: Duration::from_secs(180) }
+        Self {
+            window: window::of,
+            message: window::message,
+            blind: Duration::from_secs(5),
+            patience: Duration::from_secs(180),
+        }
     }
 }
 
@@ -73,6 +79,9 @@ impl Editor {
             if let Some(status) = ended {
                 return Err(self.fell(status));
             }
+            if (self.eyes.message)(self.child.id()) {
+                return Err(self.told("editor_stopped").with("detail", self.words()));
+            }
             if self.started.elapsed() >= self.eyes.patience {
                 let slow = self.told("editor_slow");
                 job.keep(self);
@@ -102,8 +111,10 @@ impl Editor {
             (false, true) => "editor_ended_later",
             (true, true) => "editor_crashed_later",
         });
-        let text = fs::read(&self.log).unwrap_or_default();
-        fail.with("code", code).with("detail", last_words(&String::from_utf8_lossy(&text)))
+        fail.with("code", code).with("detail", self.words())
+    }
+    fn words(&self) -> String {
+        last_words(&String::from_utf8_lossy(&fs::read(&self.log).unwrap_or_default()))
     }
 }
 

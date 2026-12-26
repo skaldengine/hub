@@ -112,6 +112,18 @@ fn the_real_window_of_the_editor_is_found() {
     assert!(job.kept().unwrap().watch().is_none());
 }
 
+#[cfg(windows)]
+#[test]
+fn an_editor_that_shows_a_message_instead_of_its_window_is_told_at_once() {
+    let (s, v) = stage("tells", "editor-tells", "0.5");
+    let started = Instant::now();
+    let e = open(&s, Eyes::default().window, 60_000).0.unwrap_err();
+    assert!(started.elapsed() < Duration::from_secs(20));
+    assert_eq!(e.code, "editor_stopped");
+    assert!(e.to_string().contains("no graphics card for 3D"), "{e}");
+    s.close(&v);
+}
+
 #[test]
 fn a_project_of_the_nightly_opens_with_the_nightly() {
     let s = Stage::with("mixed", &["v0.2.1", "nightly"]);

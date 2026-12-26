@@ -3,12 +3,27 @@ pub fn of(_: u32) -> Option<bool> {
     None
 }
 
+#[cfg(not(windows))]
+pub fn message(_: u32) -> bool {
+    false
+}
+
 #[cfg(windows)]
 pub fn of(process: u32) -> Option<bool> {
-    let mut look = Look { process, found: false };
+    Some(look(process).found)
+}
+
+#[cfg(windows)]
+pub fn message(process: u32) -> bool {
+    look(process).message
+}
+
+#[cfg(windows)]
+fn look(process: u32) -> Look {
+    let mut look = Look { process, found: false, message: false };
     // SAFETY: the function below gets the address of 'look' only while this call runs
     unsafe { EnumWindows(Some(one), &raw mut look as LPARAM) };
-    Some(look.found)
+    look
 }
 
 #[cfg(windows)]
@@ -26,6 +41,7 @@ use windows_sys::{
 struct Look {
     process: u32,
     found: bool,
+    message: bool,
 }
 
 #[cfg(windows)]
@@ -42,7 +58,9 @@ unsafe extern "system" fn one(window: HWND, to: LPARAM) -> BOOL {
         let long = GetClassNameW(window, name.as_mut_ptr(), name.len() as i32).max(0) as usize;
         GetWindowRect(window, &mut r);
         let large = r.right - r.left >= 200 && r.bottom - r.top >= 120 || IsIconic(window) != 0;
-        look.found = large && String::from_utf16_lossy(&name[..long]) != MESSAGE_BOX;
+        let message = String::from_utf16_lossy(&name[..long]) == MESSAGE_BOX;
+        look.message |= message;
+        look.found = large && !message;
         BOOL::from(!look.found)
     }
 }

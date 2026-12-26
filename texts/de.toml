@@ -334,6 +334,7 @@ editor_ended = "{title} ging nicht auf. Skald {version} hat sich beendet, bevor 
 editor_crashed = "{title} ging nicht auf. Skald {version} ist abgestürzt, bevor das Fenster da war ({code}). Die letzten Worte: {detail}"
 editor_ended_later = "Der Editor mit {title} hat sich mit einem Fehler beendet (Skald {version}, Code {code}). Die letzten Worte: {detail}"
 editor_crashed_later = "Der Editor mit {title} ist abgestürzt (Skald {version}, {code}). Die letzten Worte: {detail}"
+editor_stopped = "{title} ging nicht auf. Skald {version} zeigt statt des Fensters eine Meldung: {detail}"
 editor_slow = "Der Editor mit {title} startet seit drei Minuten und hat noch kein Fenster (Skald {version}). Er versucht es weiter. Im Protokoll steht, was er gerade tut."
 not_converted = "Das Projekt ließ sich nicht umstellen. {detail} Die Sicherung von vorher: {backup}"
 bad_game = "Der Hub kann diese Datei nicht lesen und hat sie deshalb nicht geändert: {path}"

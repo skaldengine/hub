@@ -50,6 +50,9 @@ pub fn write_engine(project: &Path, version: &str) -> Result<()> {
         doc.remove("engine");
         return files::write(&file, doc.to_string().as_bytes());
     }
+    if old.as_str() == Some(version) {
+        return Ok(());
+    }
     let mut new = value(version);
     if let Some(v) = new.as_value_mut() {
         *v.decor_mut() = old.decor().clone();
@@ -98,6 +101,9 @@ mod tests {
             write_engine(&dir, old).unwrap();
             assert_eq!(read(&dir).engine, None, "{old} does not open a game with this key");
         }
+        write("title = \"A\"\r\nengine = \"nightly\"\r\n");
+        write_engine(&dir, "nightly").unwrap();
+        assert_eq!(fs::read_to_string(&file).unwrap(), "title = \"A\"\r\nengine = \"nightly\"\r\n");
         write("title = \"A\"\n");
         write_engine(&dir, "0.3.0").unwrap();
         assert_eq!(fs::read_to_string(&file).unwrap(), "title = \"A\"\n");

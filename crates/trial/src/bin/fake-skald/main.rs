@@ -36,8 +36,14 @@ fn main() {
         ["new", name, rest @ ..] => new(&own, name, rest),
         ["doctor"] if has("no-doctor") => fail("no device"),
         ["doctor"] => println!("{}", fs::read_to_string(own.join("doctor.json")).unwrap()),
-        ["--game", project, "upgrade"] if has("upgrade-fails") => fail(&format!("{project} is too odd")),
-        ["--game", project, "upgrade"] => fs::write(Path::new(project).join("upgraded.txt"), "yes").unwrap(),
+        ["upgrade", "--help"] => println!("Options:\n      --packages  Also add packages\n      --undo"),
+        ["--game", project, "upgrade", ..] if has("upgrade-fails") => fail(&format!("{project} is too odd")),
+        ["--game", project, "upgrade", "--undo"] => {
+            if fs::remove_file(Path::new(project).join("upgraded.txt")).is_err() {
+                fail("There is no upgrade of this game to take back: cache/upgrade/ has no list of one");
+            }
+        }
+        ["--game", project, "upgrade", how] => fs::write(Path::new(project).join("upgraded.txt"), how).unwrap(),
         ["--game", project, "edit", "--alone"] => edit(&own, Path::new(project)),
         other => fail(&format!("unknown {other:?}")),
     }
@@ -60,8 +66,13 @@ fn edit(own: &Path, project: &Path) {
     if wish("editor-quits").is_some() {
         return;
     }
-    wish("editor-waits");
-    window::open();
+    if wish("editor-tells").is_some() {
+        eprintln!("some line before\nError: no graphics card for 3D");
+        std::thread::spawn(window::tell);
+    } else {
+        wish("editor-waits");
+        window::open();
+    }
     let started = Instant::now();
     let on = || !own.join("close").exists() && own.join("doctor.json").exists();
     while on() && started.elapsed() < Duration::from_secs(30) {
