@@ -6,7 +6,7 @@ cargo build --release --workspace
 python scripts/package.py
 ```
 
-`scripts/package.py` writes the setup file (with [Inno Setup 6](https://jrsoftware.org/isinfo.php)) or the archive for Linux to `out/`. GitHub Actions does all of it on every push to `main` and keeps the files as artifacts of the run. Nothing is published by itself.
+`scripts/package.py` writes the setup file (with [Inno Setup 6](https://jrsoftware.org/isinfo.php)) and the same programs as a zip, or the archive for Linux, to `out/`. A fresh Windows has no runtime of Visual C++, so the programs contain it (`.cargo/config.toml`), and the script stops if one of them needs a file that Windows does not bring along. GitHub Actions does all of it on every push to `main` and keeps the files as artifacts of the run. Nothing is published by itself.
 
 To publish:
 
@@ -22,6 +22,7 @@ The Hub finds its own updates by these names, so they have to stay:
 | | |
 |---|---|
 | Windows | `skald-hub-<version>-windows-x86_64-setup.exe` |
+| Windows, without setup | `skald-hub-<version>-windows-x86_64.zip`, which the Hub itself never loads |
 | Linux | `skald-hub-<version>-linux-x86_64.tar.gz` |
 | Checksums | `SHA256SUMS` |
 
