@@ -10,7 +10,7 @@ use skald_hub_core::{Change, Command, Lang, VERSION, settings::Appearance};
 use std::path::Path;
 
 const SOURCE: &str = "https://github.com/skaldengine/hub";
-const GUIDE: &str = "https://skaldengine.github.io/skald/docs/getting-started.html";
+const GUIDE: &str = "https://skaldengine.dev/docs/getting-started.html";
 
 pub fn show(w: &mut Window, ui: &mut Ui) {
     widgets::head(ui, w.say.t("settings.title"), "", |_| {});
