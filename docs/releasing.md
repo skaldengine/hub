@@ -34,5 +34,7 @@ To try the Hub with the engine that is really published, start the workflow *Bui
 
 ```sh
 skald-hub-app --home /tmp/hub
-skald-hub-app --home /tmp/hub --page versions --lang de --size 1080x720 --shot picture.png
+skald-hub-app --home /tmp/hub --page versions --lang de --size 1200x820 --shot picture.png
 ```
+
+With `--shot` the window stays outside of the screen. `--down 400` scrolls the page first, `--dialog use` opens a question: `remove`, `notes`, `use`, `backups`, `restore` or `clean`.

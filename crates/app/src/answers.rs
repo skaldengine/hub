@@ -26,6 +26,7 @@ impl Window {
     fn again(&mut self, ctx: &Context) {
         let (trouble, fail) = (self.data.versions.trouble.take(), self.data.versions.fail.take());
         self.know(Versions { trouble, fail, ..versions::kept(&self.hub) });
+        self.data.forget_checks();
         self.start(ctx, Command::Projects);
     }
     fn good(&mut self, ctx: &Context, command: &Command, answer: Answer) {
@@ -49,7 +50,7 @@ impl Window {
             Answer::Projects(all) => self.data.projects = Some(all),
             Answer::Added(p) => {
                 self.again(ctx);
-                self.page = Page::Projects;
+                self.go(Page::Projects);
                 self.tell(ctx, say.f("projects.added", &[("title", &p.title)]), None);
             }
             Answer::Forgotten(p) => {
@@ -58,14 +59,11 @@ impl Window {
             }
             Answer::Created(p) => {
                 self.again(ctx);
-                self.page = Page::Projects;
+                self.go(Page::Projects);
                 self.tell(ctx, say.f("projects.created", &[("title", &p.title)]), None);
             }
             Answer::Opened(p) => {
                 self.again(ctx);
-                if matches!(command, Command::New { .. }) && self.page == Page::New {
-                    self.page = Page::Projects;
-                }
                 self.tell(ctx, say.f("projects.opened", &[("title", &p.title)]), None);
             }
             Answer::Changed(c) => {
@@ -79,9 +77,30 @@ impl Window {
                 let title = title_of(self, command);
                 let size = say.size(b.size);
                 let text = say.f("projects.backup_done", &[("title", &title), ("files", &b.files), ("size", &size)]);
+                self.data.backups.clear();
                 self.tell(ctx, text, Some(Act::Show(b.file)));
             }
-            Answer::Kinds(all) => {
+            Answer::Plan(plan) => {
+                if let Command::Use { project, version, .. } = command {
+                    self.data.plans.insert((project.clone(), version.clone()), plan.changes);
+                }
+            }
+            Answer::Backups(all) => {
+                if let Command::Backups { project } = command {
+                    self.data.backups.insert(project.clone(), all);
+                }
+            }
+            Answer::Restored(r) => {
+                self.pictures.forget();
+                self.again(ctx);
+                self.tell(ctx, say.f("backup.done", &[("title", &r.project.title)]), None);
+            }
+            Answer::Cleaned(c) => {
+                self.again(ctx);
+                self.tell(ctx, say.f("clean.done", &[("size", &say.size(c.size))]), None);
+            }
+            Answer::Kinds(mut all) => {
+                crate::pages::easy_first(&mut all);
                 let id = if let Command::Kinds { version: Some(v) } = command { v.clone() } else { String::new() };
                 self.data.kinds.insert(id, all);
             }
@@ -127,8 +146,19 @@ impl Window {
                 return;
             }
             Command::Projects => return,
+            Command::Backups { project } => {
+                self.data.backups.insert(project.clone(), vec![]);
+                return;
+            }
+            Command::Use { project, version, dry: true } => {
+                self.data.plans.insert((project.clone(), version.clone()), vec![]);
+            }
+            Command::Open { .. } if e.code == "already_open" => {
+                self.tell(ctx, e.say(self.say.0), None);
+                return;
+            }
             Command::New { name, folder: Some(folder), .. } if folder.join(name).join("game.toml").is_file() => {
-                self.page = Page::Projects;
+                self.go(Page::Projects);
                 command = Command::Open { project: folder.join(name).to_string_lossy().into_owned() };
             }
             Command::Update { check: false } if e.code == "no_setup_here" => {
@@ -143,7 +173,7 @@ impl Window {
             self.fell(ctx, &e);
             return;
         }
-        let acts = vec![Act::Again(command, then)];
+        let acts = vec![Act::Again(Box::new((command, then)))];
         self.notices.add(Notice { good: false, text: e.say(self.say.0), acts, until: None });
     }
     pub(crate) fn fell(&mut self, ctx: &Context, e: &Fail) {

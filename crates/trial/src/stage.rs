@@ -195,6 +195,9 @@ impl Running {
         let program = skald_hub_core::versions::program(&v.folder);
         Self(Command::new(program).args(["wait", "60"]).spawn().unwrap())
     }
+    pub fn id(&self) -> u32 {
+        self.0.id()
+    }
 }
 
 impl Drop for Running {

@@ -15,6 +15,6 @@ pub fn handle(w: &mut Window, ctx: &Context) {
 fn back(w: &mut Window) {
     let creating = w.work.find(|c| matches!(c, Command::New { .. })).is_some();
     if !w.notices.close_last() && w.page == Page::New && !creating {
-        w.page = Page::Projects;
+        w.go(Page::Projects);
     }
 }

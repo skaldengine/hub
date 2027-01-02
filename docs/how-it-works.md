@@ -8,10 +8,10 @@ The folder is `%LOCALAPPDATA%\Skald Hub` in Windows and `~/.local/share/skald-hu
 |---|---|
 | `versions/<version>/` | One whole engine. `hub.json` inside says which one, from when, and its checksum |
 | `downloads/` | Downloads that are not finished. A `.part` file continues where it stopped. After two weeks without a change they are deleted |
-| `backups/` | One ZIP per change of version, named after project, time and the version before. The Hub never deletes them |
+| `backups/` | One ZIP per change of version, named after project, time and the version before. The comment of the ZIP holds the folder of the project, so two projects of the same name keep theirs apart. The Hub never deletes them |
 | `projects.json` | The list of projects, when each was opened last, and the version of those whose `game.toml` names none |
 | `settings.json` | Language, appearance, folder for new projects, whether to look for a new Hub |
-| `cache/` | The last list of releases with their notes, and the list of what each version needs, so that the Hub works without a network |
+| `cache/` | The last list of releases with their notes, and the list of what each version needs, so that the Hub works without a network. `window.json` is the size of the window |
 | `logs/` | What the editor said, one file per project |
 
 At its very first start the Hub reads the list of projects that the editor keeps. It never writes to it.
@@ -42,6 +42,21 @@ When the version changes, the Hub
 
 If something fails before the last step, the project keeps its old version and the message names the backup.
 
+Before that, the window shows which files of the game would change. The answer comes from `skald upgrade --dry` of the new version. A version without that command changes nothing, and the list stays empty.
+
+## How a backup comes back
+
+1. What is in the folder now is packed into `backups/`, like before a change of version.
+2. The backup is unpacked beside the project and read completely. If anything is wrong with it, nothing has happened yet.
+3. The files of the game change places with those of the backup. `dist/`, `.git/` and what Skald can make again in `cache/` stay where they are.
+4. The project gets the version that the backup was made with.
+
+If the folder is gone, steps 1 and 3 fall away and the project appears where it was.
+
+## Which versions are not used
+
+A version counts as used if a project on the list opens with it. The newest one and the nightly always stay. *Clean up* removes the rest after a question, and with it what is left of downloads that nobody has continued for a minute.
+
 ## How the graphics card is checked
 
 The answer belongs to a version of Skald, because a newer one may need less. 2D and 3D are judged apart.
@@ -59,6 +74,10 @@ The window itself is drawn with OpenGL. It opens on computers that Skald does no
 ## The window
 
 The Hub draws its own bar. In Windows the window keeps its system frame and only the title is taken away (`crates/app/src/bar/windows.rs`): shadow, round corners, snapping, the menu at the maximise button and the edges for resizing come from Windows. In Linux the Hub does without a frame if a desktop is running that can move and resize such a window, otherwise the frame of the window manager stays.
+
+The colours, the typeface [Host Grotesk](https://github.com/Element-Type/HostGrotesk) and the buttons come from [skaldengine.dev](https://skaldengine.dev), the layout does not: the pages stand at the left, projects and versions are lists. `assets/kinds` holds one still of every template, taken from the template itself.
+
+The picture of a project is the one that its editor made last, then the one of the template it came from. It is loaded in the size that is shown.
 
 Light and dark are two palettes in `crates/app/src/theme/colors.rs`. A test makes sure that every text has a contrast of at least 4.5 to 1. *System* follows Windows while the Hub is running. In Linux it is dark, because there is no common way to ask.
 

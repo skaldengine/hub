@@ -74,7 +74,8 @@ impl Window {
         let folder = Some(self.form_folder());
         let kind = Some(self.form.kind.clone());
         let project = self.form_folder().join(&name).to_string_lossy().into_owned();
-        let new = Command::New { name, kind, folder, version: Some(version), open: false };
+        let title = Some(self.form.name.trim().to_string());
+        let new = Command::New { name, title, kind, folder, version: Some(version), open: false };
         self.then(ctx, new, open.then_some(Command::Open { project }));
     }
 }

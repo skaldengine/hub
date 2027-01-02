@@ -1,13 +1,15 @@
 mod backup;
 mod game;
 mod list;
+mod restore;
 
 pub use backup::Backup;
 pub use list::{Project, add, find, forget, list};
+pub use restore::{Restored, restore};
 
 use crate::{
     Hub, Job, Stage, busy,
-    editor::Editor,
+    editor::{self, Editor},
     engine::{Engine, Kind},
     fail::{At, Fail, Result},
     files, settings, versions,
@@ -26,8 +28,17 @@ pub struct Changed {
     pub converted: bool,
 }
 
+#[derive(Clone, Debug, Serialize, PartialEq)]
+pub struct Plan {
+    pub project: Project,
+    pub to: String,
+    pub changes: Vec<String>,
+}
+
+#[derive(Default)]
 pub struct New {
     pub name: String,
+    pub title: Option<String>,
     pub kind: Option<String>,
     pub folder: Option<PathBuf>,
     pub version: Option<String>,
@@ -65,13 +76,22 @@ pub fn create(hub: &Hub, new: &New, job: &Job) -> Result<Project> {
     if v.nightly {
         game::write_engine(&made, &v.id)?;
     }
-    list::note(hub, &made, Some(&v.id), true)
+    if let Some(title) = new.title.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
+        game::write_title(&made, title)?;
+    }
+    list::note(hub, &made, Some(&v.id), true)?;
+    list::made_from(hub, &made, new.kind.as_deref())?;
+    find(hub, &made.to_string_lossy())
 }
 
 pub fn open(hub: &Hub, wish: &str, job: &Job) -> Result<Project> {
     let project = find(hub, wish)?;
     if !project.here {
         return Err(Fail::new("project_gone").with("path", project.path.display()));
+    }
+    if let Some(process) = game::editor(&project.path) {
+        let shown = editor::to_front(process);
+        return if shown { Ok(project) } else { Err(Fail::new("already_open").with("title", &project.title)) };
     }
     let v = version_or_newest(hub, project.version.as_deref())?;
     job.stage(Stage::Start, 0);
@@ -109,6 +129,22 @@ pub fn change(hub: &Hub, wish: &str, version: &str, job: &Job) -> Result<Changed
     game::write_engine(&project.path, &v.id)?;
     let project = list::note(hub, &project.path, Some(&v.id), false)?;
     Ok(Changed { project, before, backup: Some(backup.file), converted })
+}
+
+pub fn plan(hub: &Hub, wish: &str, version: &str) -> Result<Plan> {
+    let project = find(hub, wish)?;
+    if !project.here {
+        return Err(Fail::new("project_gone").with("path", project.path.display()));
+    }
+    let v = versions::find(hub, version)?;
+    let engine = Engine::of(&v);
+    let same = project.version.as_ref() == Some(&v.id);
+    let changes = if !same && engine.can_upgrade() { engine.plan(&project.path)? } else { vec![] };
+    Ok(Plan { project, to: v.id, changes })
+}
+
+pub fn backups(hub: &Hub, wish: &str) -> Result<Vec<Backup>> {
+    Ok(backup::all(hub, &find(hub, wish)?.path))
 }
 
 pub fn back_up(hub: &Hub, wish: &str, job: &Job) -> Result<Backup> {

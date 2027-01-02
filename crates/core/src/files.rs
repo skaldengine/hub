@@ -27,6 +27,15 @@ pub fn stamp(seconds: u64) -> String {
     format!("{year:04}-{month:02}-{day:02}-{:02}{:02}{:02}", rest / 3600, rest % 3600 / 60, rest % 60)
 }
 
+pub fn seconds(stamp: &str) -> Option<u64> {
+    let n = |from: usize, to: usize| stamp.get(from..to)?.parse::<i64>().ok();
+    let (year, month, day) = (n(0, 4)?, n(5, 7)?, n(8, 10)?);
+    let (year, turned) = if month > 2 { (year, month - 3) } else { (year - 1, month + 9) };
+    let (era, yoe) = (year.div_euclid(400), year.rem_euclid(400));
+    let days = era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + (153 * turned + 2) / 5 + day - 1 - 719_468;
+    u64::try_from(days * 86400 + n(11, 13)? * 3600 + n(13, 15)? * 60 + n(15, 17)?).ok()
+}
+
 pub fn read_json<T: DeserializeOwned + Default>(path: &Path) -> T {
     let Ok(text) = fs::read(path) else { return T::default() };
     serde_json::from_slice(&text).unwrap_or_else(|_| {
@@ -122,6 +131,10 @@ mod tests {
         assert_eq!(stamp(0), "1970-01-01-000000");
         assert_eq!(stamp(1_798_210_800), "2026-12-25-150000");
         assert_eq!(stamp(951_782_399), "2000-02-28-235959");
+        for t in [0, 951_782_399, 951_868_800, 1_798_210_800, 1_798_761_599] {
+            assert_eq!(seconds(&stamp(t)), Some(t));
+        }
+        assert_eq!((seconds("nothing"), seconds("2026-12-ä5-150000")), (None, None));
     }
 
     #[test]

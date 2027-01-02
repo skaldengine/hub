@@ -3,7 +3,7 @@ use skald_hub_trial::{Running, Stage};
 use std::{fs, io::Read, path::Path, time::Duration};
 
 fn new(s: &Stage, name: &str, kind: Option<&str>) -> Result<projects::Project, Fail> {
-    let new = projects::New { name: name.into(), kind: kind.map(String::from), folder: None, version: None };
+    let new = projects::New { name: name.into(), kind: kind.map(String::from), ..Default::default() };
     projects::create(&s.hub, &new, &Job::default())
 }
 

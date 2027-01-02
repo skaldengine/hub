@@ -1,9 +1,10 @@
 use crate::{
     Hub, Job, Lang,
     card::{self, Report},
+    clean::{self, Cleaned},
     engine::Kind,
     fail::{At, Result},
-    projects::{self, Backup, Changed, New, Project},
+    projects::{self, Backup, Changed, New, Plan, Project, Restored},
     settings::{self, Appearance, Shown},
     update::{self, Update},
     versions::{self, Installed, Versions},
@@ -53,6 +54,9 @@ pub enum Command {
     New {
         /// Letters a to z, digits, _ and -. The folder of the project gets this name too
         name: String,
+        /// What the game is called, if that is not the name of its folder
+        #[arg(long)]
+        title: Option<String>,
         /// Template, see 'skald-hub kinds'
         #[arg(long)]
         kind: Option<String>,
@@ -77,11 +81,32 @@ pub enum Command {
         project: String,
         /// Installed version
         version: String,
+        /// Only say which files of the project would be changed
+        #[arg(long)]
+        dry: bool,
     },
     /// Pack a project into a ZIP file, without what Skald can make again
     Backup {
         /// Folder or title
         project: String,
+    },
+    /// List the backups of a project, the newest first
+    Backups {
+        /// Folder or title
+        project: String,
+    },
+    /// Bring a project back to one of its backups. What is there now is backed up first
+    Restore {
+        /// Folder or title
+        project: String,
+        /// Backup, see 'skald-hub backups', the newest if none is given
+        backup: Option<PathBuf>,
+    },
+    /// Remove versions that no project on the list uses, except the newest, and what is left of downloads
+    Clean {
+        /// Only say what would be removed
+        #[arg(long)]
+        dry: bool,
     },
     /// Say whether this computer can run Skald: graphics card, driver, 2D and 3D, with which version
     Doctor,
@@ -122,7 +147,11 @@ pub enum Answer {
     Created(Project),
     Opened(Project),
     Changed(Box<Changed>),
+    Plan(Box<Plan>),
     Backup(Backup),
+    Backups(Vec<Backup>),
+    Restored(Box<Restored>),
+    Cleaned(Cleaned),
     #[serde(untagged)]
     Versions(Box<Versions>),
     #[serde(untagged)]
@@ -142,8 +171,9 @@ pub fn run(hub: &Hub, command: &Command, job: &Job) -> Result<Answer> {
         Command::Add { folder } => Answer::Added(projects::add(hub, folder)?),
         Command::Forget { project } => Answer::Forgotten(projects::forget(hub, project)?),
         Command::Kinds { version } => Answer::Kinds(projects::kinds(hub, version.as_deref())?),
-        Command::New { name, kind, folder, version, open } => {
-            let new = New { name: name.clone(), kind: kind.clone(), folder: folder.clone(), version: version.clone() };
+        Command::New { name, title, kind, folder, version, open } => {
+            let (name, title, kind) = (name.clone(), title.clone(), kind.clone());
+            let new = New { name, title, kind, folder: folder.clone(), version: version.clone() };
             let made = projects::create(hub, &new, job)?;
             if *open {
                 Answer::Opened(projects::open(hub, &made.path.to_string_lossy(), job)?)
@@ -152,8 +182,16 @@ pub fn run(hub: &Hub, command: &Command, job: &Job) -> Result<Answer> {
             }
         }
         Command::Open { project } => Answer::Opened(projects::open(hub, project, job)?),
-        Command::Use { project, version } => Answer::Changed(Box::new(projects::change(hub, project, version, job)?)),
+        Command::Use { project, version, dry: true } => Answer::Plan(Box::new(projects::plan(hub, project, version)?)),
+        Command::Use { project, version, dry: false } => {
+            Answer::Changed(Box::new(projects::change(hub, project, version, job)?))
+        }
         Command::Backup { project } => Answer::Backup(projects::back_up(hub, project, job)?),
+        Command::Backups { project } => Answer::Backups(projects::backups(hub, project)?),
+        Command::Restore { project, backup } => {
+            Answer::Restored(Box::new(projects::restore(hub, project, backup.as_deref(), job)?))
+        }
+        Command::Clean { dry } => Answer::Cleaned(clean::clean(hub, *dry, job)?),
         Command::Doctor => Answer::Report(Box::new(card::report(hub))),
         Command::Update { check: true } => Answer::Update(Box::new(update::check(hub)?)),
         Command::Update { check: false } => Answer::Update(Box::new(update::apply(hub, job)?)),

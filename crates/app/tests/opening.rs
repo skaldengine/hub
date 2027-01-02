@@ -48,6 +48,9 @@ fn a_start_that_fails_late_is_told_with_the_log_and_another_version() {
     h.get_by_label_contains("The a did not open. Skald 0.2.1 ended before its window was there (exit code 1)");
     h.get_by_label_contains("no graphics card for 3D");
     h.get_by_label("Show the log");
+    let (top, end) =
+        (h.get_by_label_contains("did not open").rect().top(), h.get_by_label("Show the log").rect().bottom());
+    assert!(end - top < 200.0 && end < 720.0, "news takes only the room that it needs: {top} {end}");
     click(&mut h, "Change version …");
     h.get_by_label("Another version for The a");
     click(&mut h, "Cancel");
@@ -74,10 +77,10 @@ fn a_version_that_cannot_run_here_offers_the_one_that_can() {
     let a = s.game("a", "");
     projects::add(&s.hub, &a).unwrap();
     s.install("0.3.0");
-    let new = projects::New { name: "b".into(), kind: Some("racing".into()), folder: None, version: None };
+    let new = projects::New { name: "b".into(), kind: Some("racing".into()), ..Default::default() };
     projects::create(&s.hub, &new, &Job::default()).unwrap();
     let mut h = open(&s, vec2(1080.0, 720.0));
-    h.get_by_label("Open");
+    h.get_by_label("Open anyway");
     click(&mut h, "Open with Skald 0.3.0");
     let edited = fs::read_to_string(a.join("edited.txt")).unwrap();
     assert!(edited.ends_with("0.3.0"), "{edited}");

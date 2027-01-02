@@ -3193,6 +3193,7 @@ dependencies = [
  "clap",
  "flate2",
  "fs4",
+ "libc",
  "rustls",
  "semver",
  "serde",

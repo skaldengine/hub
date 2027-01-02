@@ -8,6 +8,27 @@ pub fn message(_: u32) -> bool {
     false
 }
 
+#[cfg(not(windows))]
+pub fn to_front(_: u32) -> bool {
+    false
+}
+
+#[cfg(windows)]
+pub fn to_front(process: u32) -> bool {
+    let window = look(process).window;
+    if window.is_null() {
+        return false;
+    }
+    // SAFETY: a window that is gone by now makes the calls fail and nothing else
+    unsafe {
+        if IsIconic(window) != 0 {
+            ShowWindow(window, SW_RESTORE);
+        }
+        SetForegroundWindow(window);
+    }
+    true
+}
+
 #[cfg(windows)]
 pub fn of(process: u32) -> Option<bool> {
     Some(look(process).found)
@@ -20,7 +41,7 @@ pub fn message(process: u32) -> bool {
 
 #[cfg(windows)]
 fn look(process: u32) -> Look {
-    let mut look = Look { process, found: false, message: false };
+    let mut look = Look { process, window: std::ptr::null_mut(), found: false, message: false };
     // SAFETY: the function below gets the address of 'look' only while this call runs
     unsafe { EnumWindows(Some(one), &raw mut look as LPARAM) };
     look
@@ -31,7 +52,8 @@ use windows_sys::{
     Win32::{
         Foundation::{HWND, LPARAM, RECT},
         UI::WindowsAndMessaging::{
-            EnumWindows, GetClassNameW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
+            EnumWindows, GetClassNameW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible, SW_RESTORE,
+            SetForegroundWindow, ShowWindow,
         },
     },
     core::BOOL,
@@ -40,6 +62,7 @@ use windows_sys::{
 #[cfg(windows)]
 struct Look {
     process: u32,
+    window: HWND,
     found: bool,
     message: bool,
 }
@@ -61,6 +84,9 @@ unsafe extern "system" fn one(window: HWND, to: LPARAM) -> BOOL {
         let message = String::from_utf16_lossy(&name[..long]) == MESSAGE_BOX;
         look.message |= message;
         look.found = large && !message;
+        if look.found {
+            look.window = window;
+        }
         BOOL::from(!look.found)
     }
 }

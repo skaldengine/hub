@@ -1,7 +1,8 @@
-use skald_hub_core::{projects, settings, versions};
+use skald_hub_core::{Job, projects, settings, versions};
 use skald_hub_trial::stage::{FOR_2D, FOR_3D, laptop};
 use skald_hub_trial::{Release, Stage, Trick};
 use std::{
+    collections::VecDeque,
     env, fs,
     path::{Path, PathBuf},
     process::{Child, Command},
@@ -10,7 +11,7 @@ use std::{
 
 const LOOKS: [(&str, &str, &str); 4] =
     [("en", "dark", ""), ("de", "dark", ""), ("en", "light", "-light"), ("de", "light", "-light")];
-const SMALL: &str = "820x560";
+const SMALL: &str = "860x600";
 
 struct Demo {
     app: String,
@@ -38,8 +39,15 @@ fn main() {
     demo.take(&first, "welcome-ready", &["--page", "projects"]);
 
     let mut full = stage(&place.join("full"));
+    for (tag, date) in [("v0.1.8", "2026-12-02T10:00:00Z"), ("v0.1.9", "2026-12-11T10:00:00Z")] {
+        full.publish(Release { date, ..Release::engine(tag) });
+    }
+    versions::list(&full.hub, true);
+    full.install("0.1.8");
+    full.install("0.1.9");
     full.install("0.2.0");
-    full.install("0.2.1");
+    let newest = full.install("0.2.1");
+    fs::write(newest.folder.join("can-upgrade"), "").unwrap();
     full.install("nightly");
     let home = settings::read(&full.hub).projects(&full.hub);
     for (name, kind, version) in [
@@ -50,19 +58,23 @@ fn main() {
     ] {
         project(&full, &home, name, kind, version);
     }
-    for page in ["projects", "new", "versions", "pc", "settings"] {
-        demo.take(&full, page, &["--page", page]);
-        demo.take(&full, &format!("{page}-small"), &["--page", page, "--size", SMALL]);
-    }
-    demo.take(&full, "remove", &["--page", "versions", "--dialog", "remove"]);
-    demo.take(&full, "notes", &["--page", "versions", "--dialog", "notes"]);
-    demo.take(&full, "notes-small", &["--page", "versions", "--dialog", "notes", "--size", SMALL]);
-    demo.take(&full, "change", &["--page", "projects", "--dialog", "use"]);
-    demo.take(&full, "change-small", &["--page", "projects", "--dialog", "use", "--size", SMALL]);
+    projects::back_up(&full.hub, "raven-tale", &Job::default()).unwrap();
+    demo.pages(&full, "", &["projects", "new", "versions", "pc", "settings"]);
+    let dialogs: [(&str, &[&str]); 8] = [
+        ("backups", &["--page", "projects", "--dialog", "backups"]),
+        ("restore", &["--page", "projects", "--dialog", "restore"]),
+        ("clean", &["--page", "versions", "--dialog", "clean"]),
+        ("remove", &["--page", "versions", "--dialog", "remove"]),
+        ("notes", &["--page", "versions", "--dialog", "notes"]),
+        ("notes-small", &["--page", "versions", "--dialog", "notes", "--size", SMALL]),
+        ("change", &["--page", "projects", "--dialog", "use"]),
+        ("change-small", &["--page", "projects", "--dialog", "use", "--size", SMALL]),
+    ];
+    demo.all(&full, &dialogs.map(|(name, args)| (name.to_string(), args)));
     demo.take(&full, "news", &["--page", "projects", "--also", "backup kart-night"]);
     opening(&demo, &full);
     fs::remove_dir_all(projects::find(&full.hub, "old-cave").unwrap().path).unwrap();
-    versions::remove(&full.hub, "0.2.0", &skald_hub_core::Job::default()).unwrap();
+    versions::remove(&full.hub, "0.2.0", &Job::default()).unwrap();
     let all = versions::list(&full.hub, true).available;
     let old = all.into_iter().find(|r| r.id == "0.2.0").and_then(|r| r.package).unwrap();
     full.server.trick(&old.url[full.server.url.len()..], Trick::Spoil, 99);
@@ -98,10 +110,7 @@ fn weak(demo: &Demo, dir: &Path) {
     s.install("0.2.1");
     demo.take(&s, "weak-welcome", &["--page", "projects"]);
     let home = s.dir.join("other games");
-    for page in ["pc", "new", "versions"] {
-        demo.take(&s, &format!("weak-{page}"), &["--page", page]);
-        demo.take(&s, &format!("weak-{page}-small"), &["--page", page, "--size", SMALL]);
-    }
+    demo.pages(&s, "weak-", &["pc", "new", "versions"]);
     s.publish(Release::on("v0.3.0", &laptop("1.3.267", &FOR_3D, &[])));
     versions::list(&s.hub, true);
     demo.take(&s, "weak-offer-pc", &["--page", "pc"]);
@@ -132,15 +141,15 @@ fn stage(dir: &Path) -> Stage {
 }
 
 fn project(s: &Stage, home: &Path, name: &str, kind: &str, version: &str) {
+    let title = name.replace('-', " ").split(' ').map(|w| w[..1].to_uppercase() + &w[1..]).collect::<Vec<_>>();
     let new = projects::New {
         name: name.into(),
         kind: Some(kind.into()),
         folder: Some(home.into()),
         version: Some(version.into()),
+        title: Some(title.join(" ")),
     };
-    let made = projects::create(&s.hub, &new, &skald_hub_core::Job::default()).unwrap();
-    let title = name.replace('-', " ").split(' ').map(|w| w[..1].to_uppercase() + &w[1..]).collect::<Vec<_>>();
-    fs::write(made.path.join("game.toml"), format!("title = \"{}\"\nstart = \"start\"\n", title.join(" "))).unwrap();
+    let made = projects::create(&s.hub, &new, &Job::default()).unwrap();
     let scenes = made.path.join("cache/editor").join(name).join("scenes");
     fs::create_dir_all(&scenes).unwrap();
     let kinds = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/kinds");
@@ -150,19 +159,35 @@ fn project(s: &Stage, home: &Path, name: &str, kind: &str, version: &str) {
 
 impl Demo {
     fn take(&self, s: &Stage, name: &str, args: &[&str]) {
-        let alone = args.contains(&"--also");
-        let mut open = vec![];
-        for (lang, look, end) in LOOKS {
-            let file = Path::new(&self.out).join(format!("{name}-{lang}{end}.png"));
-            let mut c = Command::new(&self.app);
-            c.env("SKALD_HUB_HOME", &s.hub.home).env("SKALD_HUB_SERVER", &s.server.url);
-            c.args(["--lang", lang, "--look", look, "--shot"]).arg(&file).args(args);
-            open.push((c.spawn().unwrap(), file));
-            if alone {
-                open.drain(..).for_each(saved);
+        self.all(s, &[(name.into(), args)]);
+    }
+    fn all(&self, s: &Stage, pictures: &[(String, &[&str])]) {
+        const TOGETHER: usize = 12;
+        let mut open = VecDeque::new();
+        for (name, args) in pictures {
+            let most = if args.contains(&"--also") { 1 } else { TOGETHER };
+            for (lang, look, end) in LOOKS {
+                while open.len() >= most {
+                    open.pop_front().into_iter().for_each(saved);
+                }
+                let file = Path::new(&self.out).join(format!("{name}-{lang}{end}.png"));
+                let mut c = Command::new(&self.app);
+                c.env("SKALD_HUB_HOME", &s.hub.home).env("SKALD_HUB_SERVER", &s.server.url);
+                c.args(["--lang", lang, "--look", look, "--shot"]).arg(&file).args(*args);
+                open.push_back((c.spawn().unwrap(), file));
             }
         }
         open.into_iter().for_each(saved);
+    }
+    fn pages(&self, s: &Stage, before: &str, pages: &[&str]) {
+        let large: Vec<_> = pages.iter().map(|p| ["--page", *p]).collect();
+        let small: Vec<_> = pages.iter().map(|p| ["--page", *p, "--size", SMALL]).collect();
+        let mut all: Vec<(String, &[&str])> = vec![];
+        for (i, page) in pages.iter().enumerate() {
+            all.push((format!("{before}{page}"), &large[i]));
+            all.push((format!("{before}{page}-small"), &small[i]));
+        }
+        self.all(s, &all);
     }
 }
 

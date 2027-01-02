@@ -5,10 +5,11 @@ Get [Skald](https://github.com/skaldengine/skald), keep it up to date and start 
 ![The projects in the Skald Hub](docs/pictures/projects.png)
 
 - **Three steps to your first game.** Install Skald, choose a template that already plays, change it in the editor.
-- **Several versions side by side.** Every project keeps its own. When you change it, the Hub makes a backup first.
+- **Several versions side by side.** Every project keeps its own. Before you change it, the Hub shows which files of your game change, and makes a backup.
+- **Backups come back.** One click brings a project back to how it was, and what you had until then is a backup too.
 - **Says whether your PC can do it.** 2D and 3D apart, with which version of Skald, and what helps if something is missing.
 - **Careful with downloads.** An interrupted download continues, every file is checked, and nothing half finished is ever started.
-- **No administrator rights.** Everything belongs to you and lies in one folder.
+- **No administrator rights.** Everything belongs to you and lies in one folder, and the Hub offers to remove versions that no project uses.
 - **English and German, light and dark.**
 
 | A new project | Versions |
@@ -31,6 +32,7 @@ Everything the window does is also a command that answers with JSON, for scripts
 skald-hub install
 skald-hub new mygame --kind platformer2d
 skald-hub open mygame
+skald-hub backups mygame
 skald-hub doctor
 ```
 

@@ -69,15 +69,15 @@ fn button(ui: &mut Ui, sign: Sign, name: &str, large: bool) -> Response {
     let fill = match (sign, down, hot) {
         (Sign::Close, true, _) => RED.gamma_multiply(0.85),
         (Sign::Close, _, true) => RED,
-        (_, true, _) => theme::pressed(),
-        (_, _, true) => theme::hover(),
+        (_, true, _) => theme::calm_hover(),
+        (_, _, true) => theme::calm(),
         _ => Color32::TRANSPARENT,
     };
     ui.painter().rect_filled(r, 0.0, fill);
     let ink = match (sign, hot || down) {
         (Sign::Close, true) => Color32::WHITE,
         (_, true) => theme::bright(),
-        _ => theme::text(),
+        _ => theme::soft(),
     };
     draw(ui.painter(), sign, r, ink, large);
     resp

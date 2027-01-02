@@ -13,7 +13,7 @@ pub fn open(s: &Stage, size: egui::Vec2) -> Test<'static> {
 pub fn with(hub: Hub, size: egui::Vec2) -> Test<'static> {
     let mut window = Window::new(hub);
     window.speak(Lang::En);
-    let builder = Harness::builder().with_size(size).with_context_setup(theme::apply);
+    let builder = Harness::builder().with_size(size).with_step_dt(0.03).with_context_setup(theme::apply);
     let mut h = builder.build_ui_state(|ui, w: &mut Window| w.ui(ui), window);
     settle(&mut h);
     h

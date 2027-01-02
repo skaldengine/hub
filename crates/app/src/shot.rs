@@ -1,6 +1,7 @@
 use crate::{Dialog, Window};
 use eframe::{App, Frame, glow};
 use egui::{Context, Event, RawInput, Ui, ViewportCommand};
+use skald_hub_core::{clean, projects};
 use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
@@ -12,6 +13,7 @@ pub struct Shot {
     pub file: PathBuf,
     pub after: Option<Duration>,
     pub dialog: Option<String>,
+    pub down: Option<f32>,
     began: Instant,
     calm: Option<Instant>,
     picture: Arc<Mutex<Option<bool>>>,
@@ -21,7 +23,7 @@ pub struct Shot {
 impl Shot {
     pub fn new(window: Window, file: PathBuf, after: Option<Duration>, dialog: Option<String>) -> Self {
         let began = Instant::now();
-        Self { window, file, after, dialog, began, calm: None, picture: Arc::default(), asked: false }
+        Self { window, file, after, dialog, down: None, began, calm: None, picture: Arc::default(), asked: false }
     }
     fn ready(&mut self) -> bool {
         const LONGEST: Duration = Duration::from_secs(40);
@@ -37,10 +39,19 @@ impl Shot {
     fn open_dialog(&mut self) {
         let project = self.window.data.projects.as_ref().and_then(|p| p.first()).cloned();
         let version = self.window.data.versions.installed.first().cloned();
+        let old =
+            || clean::unused(&self.window.data.versions.installed, self.window.data.projects.as_deref().unwrap_or(&[]));
         let dialog = match (self.dialog.as_deref(), project, version) {
             (Some("remove"), _, Some(v)) => Dialog::Remove(v),
             (Some("notes"), _, _) => Dialog::Notes("0.2.1".into()),
             (Some("use"), Some(p), _) => Dialog::change(&p, &self.window.data),
+            (Some("clean"), _, _) => Dialog::Clean(old()),
+            (Some("backups"), Some(p), _) => Dialog::Backups(p),
+            (Some("restore"), Some(p), _) => {
+                let kept = projects::backups(&self.window.hub, &p.path.to_string_lossy()).unwrap_or_default();
+                let Some(b) = kept.into_iter().next() else { return };
+                Dialog::Restore(p, b)
+            }
             _ => return,
         };
         self.dialog = None;
@@ -60,6 +71,11 @@ impl App for Shot {
         let ctx = ui.ctx().clone();
         ctx.request_repaint_after(Duration::from_millis(30));
         if !self.asked && self.ready() {
+            if let Some(y) = self.down.take() {
+                self.window.view.jump = Some(y);
+                self.calm = None;
+                return;
+            }
             if self.dialog.is_some() {
                 self.open_dialog();
                 return;

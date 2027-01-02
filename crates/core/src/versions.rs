@@ -53,6 +53,10 @@ impl Versions {
     }
 }
 
+pub fn newer(id: &str, than: &str) -> bool {
+    matches!((Version::parse(id), Version::parse(than)), (Ok(a), Ok(b)) if a > b)
+}
+
 pub fn program(folder: &Path) -> PathBuf {
     folder.join(format!("skald{}", std::env::consts::EXE_SUFFIX))
 }

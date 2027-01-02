@@ -1,114 +1,90 @@
 use crate::{
     Window,
     notices::reveal,
-    state::For,
-    theme,
-    widgets::{self, Look},
+    pick::For,
+    widgets::{self, Look, setting},
 };
-use egui::{Align, Layout, OpenUrl, RichText, Ui};
+use egui::{OpenUrl, Ui};
 use skald_hub_core::{Change, Command, Lang, VERSION, settings::Appearance};
-use std::path::Path;
 
 const SOURCE: &str = "https://github.com/skaldengine/hub";
 const GUIDE: &str = "https://skaldengine.dev/docs/getting-started.html";
 
 pub fn show(w: &mut Window, ui: &mut Ui) {
     widgets::head(ui, w.say.t("settings.title"), "", |_| {});
-    widgets::card(ui, theme::stripe(), |ui| {
-        line(ui, w.say.t("settings.language"), |ui| {
-            for (lang, name) in [(Lang::De, "Deutsch"), (Lang::En, "English")] {
-                if choice(ui, w.say.0 == lang, name) {
-                    let new = Change { language: Some(lang), ..Change::default() };
-                    w.start(ui.ctx(), Command::Settings(new));
-                }
+    widgets::card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 4.0;
+        looks(w, ui);
+        ui.separator();
+        places(w, ui);
+        ui.separator();
+        let on = w.data.settings.check_updates;
+        setting(ui, w.say.t("settings.updates"), w.say.t("settings.updates_tip"), |ui| {
+            if widgets::switch(ui, on, w.say.t("settings.updates")) {
+                w.start(ui.ctx(), Command::Settings(Change { check_updates: Some(!on), ..Change::default() }));
             }
         });
-        ui.separator();
-        line(ui, w.say.t("settings.appearance"), |ui| {
-            let now = w.data.settings.appearance;
-            for (look, key) in [
-                (Appearance::Dark, "settings.dark"),
-                (Appearance::Light, "settings.light"),
-                (Appearance::System, "settings.system"),
-            ] {
-                if choice(ui, now == look, w.say.t(key)) {
-                    w.look = None;
-                    w.data.settings.appearance = look;
-                    let new = Change { appearance: Some(look), ..Change::default() };
-                    w.start(ui.ctx(), Command::Settings(new));
-                }
-            }
-        });
-        ui.separator();
-        let folder = w.data.settings.projects(&w.hub);
-        place(w, ui, "settings.projects", &folder, |w, ui| {
-            if widgets::button(ui, Look::Plain, None, w.say.t("settings.change")).clicked() {
-                w.pick(ui.ctx(), For::Settings);
-            }
-        });
-        ui.separator();
-        let home = w.hub.home.clone();
-        place(w, ui, "settings.home", &home, |w, ui| {
-            let tip = w.say.t("settings.home_tip");
-            if widgets::button(ui, Look::Plain, None, w.say.t("settings.show")).on_hover_text(tip).clicked() {
-                reveal(&home);
-            }
-        });
-        ui.separator();
-        ui.add_space(4.0);
-        widgets::marks(ui);
-        let mut on = w.data.settings.check_updates;
-        if ui.checkbox(&mut on, w.say.t("settings.updates")).changed() {
-            let new = Change { check_updates: Some(on), ..Change::default() };
-            w.start(ui.ctx(), Command::Settings(new));
-        }
-        ui.add_space(4.0);
     });
-
     widgets::heading(ui, w.say.t("settings.about"));
-    widgets::card(ui, theme::stripe(), |ui| {
-        line(ui, &w.say.f("settings.version", &[("version", &VERSION)]), |ui| {
-            if w.work.find(|c| *c == Command::Update { check: true }).is_some() {
-                ui.spinner();
-            } else if widgets::button(ui, Look::Plain, None, w.say.t("settings.check")).clicked() {
-                w.by_hand = true;
-                w.start(ui.ctx(), Command::Update { check: true });
+    widgets::card(ui, |ui| about(w, ui));
+}
+
+fn looks(w: &mut Window, ui: &mut Ui) {
+    setting(ui, w.say.t("settings.language"), "", |ui| {
+        for (lang, name) in [(Lang::En, "English"), (Lang::De, "Deutsch")] {
+            if widgets::choice(ui, w.say.0 == lang, name) {
+                w.start(ui.ctx(), Command::Settings(Change { language: Some(lang), ..Change::default() }));
             }
-        });
-        ui.horizontal(|ui| {
-            widgets::text(ui, w.say.t("settings.licence"), theme::weak());
-            for (key, url) in [("settings.guide", GUIDE), ("settings.source", SOURCE)] {
-                ui.add_space(6.0);
-                if widgets::link(ui, w.say.t(key)).clicked() {
-                    ui.ctx().open_url(OpenUrl::new_tab(url));
-                }
+        }
+    });
+    ui.separator();
+    setting(ui, w.say.t("settings.appearance"), "", |ui| {
+        let now = w.data.settings.appearance;
+        for (look, key) in [
+            (Appearance::System, "settings.system"),
+            (Appearance::Dark, "settings.dark"),
+            (Appearance::Light, "settings.light"),
+        ] {
+            if widgets::choice(ui, now == look, w.say.t(key)) {
+                w.look = None;
+                w.data.settings.appearance = look;
+                w.start(ui.ctx(), Command::Settings(Change { appearance: Some(look), ..Change::default() }));
             }
-        });
+        }
     });
 }
 
-fn choice(ui: &mut Ui, on: bool, words: &str) -> bool {
-    let ink = if on { theme::accent_ink() } else { theme::text() };
-    ui.selectable_label(on, RichText::new(words).color(ink)).clicked()
-}
-
-fn line(ui: &mut Ui, title: &str, right: impl FnOnce(&mut Ui)) {
-    ui.horizontal(|ui| {
-        ui.set_min_height(34.0);
-        widgets::text(ui, title, theme::bright());
-        ui.with_layout(Layout::right_to_left(Align::Center), right);
+fn places(w: &mut Window, ui: &mut Ui) {
+    let folder = w.data.settings.projects(&w.hub).display().to_string();
+    setting(ui, w.say.t("settings.projects"), &folder, |ui| {
+        if widgets::button(ui, Look::Plain, None, w.say.t("settings.change")).clicked() {
+            w.pick(ui.ctx(), For::Settings);
+        }
+    });
+    ui.separator();
+    let home = w.hub.home.clone();
+    setting(ui, w.say.t("settings.home"), &home.display().to_string(), |ui| {
+        let tip = w.say.t("settings.home_tip");
+        if widgets::button(ui, Look::Plain, None, w.say.t("settings.show")).on_hover_text(tip).clicked() {
+            reveal(&home);
+        }
     });
 }
 
-fn place(w: &mut Window, ui: &mut Ui, title: &str, path: &Path, button: impl FnOnce(&mut Window, &mut Ui)) {
-    ui.horizontal(|ui| {
-        ui.set_min_height(44.0);
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            button(w, ui);
-            ui.with_layout(Layout::top_down(Align::Min), |ui| {
-                widgets::text(ui, w.say.t(title), theme::bright());
-                widgets::line(ui, &path.display().to_string(), theme::weak());
-            });
-        });
+fn about(w: &mut Window, ui: &mut Ui) {
+    let name = w.say.f("settings.version", &[("version", &VERSION)]);
+    setting(ui, &name, w.say.t("settings.licence"), |ui| {
+        let asking = w.work.find(|c| *c == Command::Update { check: true }).is_some();
+        let words = w.say.t("settings.check");
+        if ui.add_enabled_ui(!asking, |ui| widgets::button(ui, Look::Plain, None, words).clicked()).inner {
+            w.by_hand = true;
+            w.start(ui.ctx(), Command::Update { check: true });
+        }
+        for (key, url) in [("settings.source", SOURCE), ("settings.guide", GUIDE)] {
+            ui.add_space(8.0);
+            if widgets::link(ui, w.say.t(key)).clicked() {
+                ui.ctx().open_url(OpenUrl::new_tab(url));
+            }
+        }
     });
 }

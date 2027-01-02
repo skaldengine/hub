@@ -32,10 +32,18 @@ fn main() {
         ["new", "--help"] => {
             println!("Create a new game\n\nKinds of games:");
             KINDS.iter().for_each(|(name, about)| println!("  {name:12} {about}"));
+            if has("lists-kinds") {
+                println!("\nOptions:\n      --list  List the kinds of games");
+            }
         }
+        ["new", "--list"] => println!("{}", list()),
         ["new", name, rest @ ..] => new(&own, name, rest),
         ["doctor"] if has("no-doctor") => fail("no device"),
         ["doctor"] => println!("{}", fs::read_to_string(own.join("doctor.json")).unwrap()),
+        ["--game", project, "upgrade", "--dry"] => {
+            fs::write(own.join("dry.txt"), project).unwrap();
+            println!(r#"{{"changed": ["game.toml", "scenes/first.toml"], "missing": ["parts"], "dry": true}}"#);
+        }
         ["upgrade", "--help"] => println!("Options:\n      --packages  Also add packages\n      --undo"),
         ["--game", project, "upgrade", ..] if has("upgrade-fails") => fail(&format!("{project} is too odd")),
         ["--game", project, "upgrade", "--undo"] => {
@@ -47,6 +55,15 @@ fn main() {
         ["--game", project, "edit", "--alone"] => edit(&own, Path::new(project)),
         other => fail(&format!("unknown {other:?}")),
     }
+}
+
+fn list() -> String {
+    let (own, example) = KINDS.split_at(5);
+    let words = |all: &[(&str, &str)]| {
+        let all: Vec<String> = all.iter().map(|(n, a)| format!(r#"{{"name": "{n}", "about": "{a}"}}"#)).collect();
+        all.join(", ")
+    };
+    format!(r#"{{"kinds": [{}], "examples": [{}]}}"#, words(own), words(example))
 }
 
 fn edit(own: &Path, project: &Path) {
@@ -72,6 +89,11 @@ fn edit(own: &Path, project: &Path) {
     } else {
         wish("editor-waits");
         window::open();
+    }
+    if own.join("editor-notes-itself").exists() {
+        fs::create_dir_all(project.join("cache")).unwrap();
+        let told = format!(r#"{{"pid": {}, "by": "editor"}}"#, std::process::id());
+        fs::write(project.join("cache/dev.json"), told).unwrap();
     }
     let started = Instant::now();
     let on = || !own.join("close").exists() && own.join("doctor.json").exists();
