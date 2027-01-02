@@ -1,4 +1,4 @@
-use crate::{Window, theme};
+use crate::{Window, shot, theme};
 use eframe::{App, Frame, glow};
 use egui::{
     Context, Event, Id, LayerId, Modifiers, Order, PointerButton, Pos2, RawInput, Shape, Stroke, Ui, ViewportCommand,
@@ -94,6 +94,9 @@ fn arrow(ctx: &Context, at: Pos2) {
 }
 
 impl App for Film {
+    fn logic(&mut self, ctx: &Context, _: &mut Frame) {
+        shot::draw_unseen(ctx);
+    }
     fn raw_input_hook(&mut self, _: &Context, input: &mut RawInput) {
         let mouse = |e: &Event| {
             matches!(

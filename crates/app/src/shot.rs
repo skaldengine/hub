@@ -80,7 +80,16 @@ impl Shot {
     }
 }
 
+pub fn draw_unseen(ctx: &Context) {
+    if ctx.input(|i| i.viewport().visible()) == Some(false) {
+        ctx.send_viewport_cmd(ViewportCommand::RequestPaintWhileHidden);
+    }
+}
+
 impl App for Shot {
+    fn logic(&mut self, ctx: &Context, _: &mut Frame) {
+        draw_unseen(ctx);
+    }
     fn raw_input_hook(&mut self, _: &Context, input: &mut RawInput) {
         let mouse =
             |e: &Event| matches!(e, Event::PointerMoved(_) | Event::PointerButton { .. } | Event::MouseMoved(_));

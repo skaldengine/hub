@@ -10,7 +10,7 @@ use skald_hub_core::{
     settings::{self, Settings},
     versions,
 };
-use skald_hub_trial::{Release, Stage};
+use skald_hub_trial::{Item, Release, Stage, stage::END};
 
 fn ids(s: &Stage) -> Vec<String> {
     versions::installed(&s.hub).into_iter().map(|v| v.id).collect()
@@ -139,7 +139,8 @@ fn an_old_nightly_is_updated_at_the_start_only_when_wanted() {
     let sum = s.install("nightly").sum;
     let now = |s: &Stage| versions::find(&s.hub, "nightly").unwrap().sum;
     let mut new = Release::engine("nightly");
-    new.items.push(skald_hub_trial::Item::File(format!("{}/new.txt", new.name.trim_end_matches(".zip")), vec![1]));
+    let folder = new.name.trim_end_matches(&format!(".{END}")).to_string();
+    new.items.push(Item::File(format!("{folder}/new.txt"), vec![1]));
     s.publish(Release::of("nightly", new.name, new.items));
     versions::list(&s.hub, true);
     drop(open(&s, vec2(1000.0, 700.0)));

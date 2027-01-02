@@ -6,7 +6,8 @@ use std::{
     env, fs,
     path::{Path, PathBuf},
     process::{Child, Command},
-    time::Duration,
+    thread::sleep,
+    time::{Duration, Instant},
 };
 
 const LOOKS: [(&str, &str, &str); 4] =
@@ -216,7 +217,19 @@ impl Demo {
 }
 
 fn saved((mut app, file): (Child, PathBuf)) {
-    let good = app.wait().unwrap().success() && file.is_file();
+    const LONGEST: Duration = Duration::from_secs(120);
+    let began = Instant::now();
+    let ended = loop {
+        match app.try_wait().unwrap() {
+            Some(how) => break how.success(),
+            None if began.elapsed() > LONGEST => {
+                app.kill().ok();
+                break false;
+            }
+            None => sleep(Duration::from_millis(20)),
+        }
+    };
+    let good = ended && file.is_file();
     println!("{} {}", if good { "good" } else { "BAD " }, file.display());
     assert!(good, "{}", file.display());
 }

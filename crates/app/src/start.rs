@@ -101,8 +101,10 @@ fn run(args: Args, hub: Hub) -> eframe::Result {
         .with_min_inner_size(size::LEAST)
         .with_maximized(size.large && !hidden)
         .with_decorations(cfg!(windows) || !own_bar);
-    let view = if hidden { view.with_position([9000.0, 0.0]).with_active(false).with_taskbar(false) } else { view };
-    let options = NativeOptions { viewport: view, renderer: Renderer::Glow, centered: !hidden, ..Default::default() };
+    let view = if hidden { view.with_active(false).with_taskbar(false) } else { view };
+    let away = hidden && cfg!(windows);
+    let view = if away { view.with_position([9000.0, 0.0]) } else { view };
+    let options = NativeOptions { viewport: view, renderer: Renderer::Glow, centered: !away, ..Default::default() };
     let make = move |c: &eframe::CreationContext| -> Result<Box<dyn eframe::App>, _> {
         theme::apply(&c.egui_ctx);
         motion::obey(&c.egui_ctx, hidden || bar::moves());

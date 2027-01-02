@@ -37,7 +37,7 @@ skald-hub-app --home /tmp/hub
 skald-hub-app --home /tmp/hub --page versions --lang de --size 1200x820 --shot picture.png
 ```
 
-With `--shot` the window stays outside of the screen. `--down 400` scrolls the page first, `--dialog use` opens a question: `remove`, `notes`, `use`, `backups`, `restore` or `clean`.
+With `--shot` the window stays outside of the screen in Windows. `--down 400` scrolls the page first, `--dialog use` opens a question: `remove`, `notes`, `use`, `backups`, `restore` or `clean`.
 
 ```sh
 skald-hub-app --home /tmp/hub --film frames --steps "20 90x163 40 ~500x300 20"

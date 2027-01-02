@@ -77,6 +77,7 @@ jobs:
         run: xvfb-run -a -s "-screen 0 1600x1000x24" sh scripts/try_bar.sh
       - name: Pictures of every page
         if: ${{ !cancelled() && matrix.system == 'linux' }}
+        timeout-minutes: 20
         run: xvfb-run -a -s "-screen 0 1600x1000x24" target/release/demo target/release/skald-hub-app out/pictures
       - name: The released engine
         if: inputs.engine && matrix.system == 'windows'
