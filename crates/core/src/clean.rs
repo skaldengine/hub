@@ -21,9 +21,9 @@ pub struct Cleaned {
 }
 
 pub fn unused(installed: &[Installed], projects: &[Project]) -> Vec<Installed> {
-    let newest = installed.iter().find(|v| !v.nightly).map(|v| &v.id);
+    let newest = installed.iter().find(|v| !v.nightly && !v.linked).map(|v| &v.id);
     let needed = |v: &Installed| {
-        v.nightly || Some(&v.id) == newest || projects.iter().any(|p| p.version.as_ref() == Some(&v.id))
+        v.nightly || v.linked || Some(&v.id) == newest || projects.iter().any(|p| p.version.as_ref() == Some(&v.id))
     };
     installed.iter().filter(|v| !needed(v)).cloned().collect()
 }

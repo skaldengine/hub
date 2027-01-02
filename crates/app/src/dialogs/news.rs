@@ -51,7 +51,7 @@ pub fn show(w: &mut Window, ui: &mut Ui, id: &str) -> bool {
         return no;
     }
     if yes {
-        w.start(ui.ctx(), Command::Install { version: id.into() });
+        w.ask_order(Some(id.into()));
     }
     yes || no
 }

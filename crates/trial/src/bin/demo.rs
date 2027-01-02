@@ -1,4 +1,4 @@
-use skald_hub_core::{Job, projects, settings, versions};
+use skald_hub_core::{Job, fetch, projects, releases, settings, versions};
 use skald_hub_trial::stage::{FOR_2D, FOR_3D, laptop};
 use skald_hub_trial::{Release, Stage, Trick};
 use std::{
@@ -29,11 +29,21 @@ fn main() {
     let first = stage(&place.join("first"));
     demo.take(&first, "welcome", &["--page", "projects"]);
     demo.take(&first, "welcome-small", &["--page", "projects", "--size", SMALL]);
-    demo.take(&first, "versions-empty", &["--page", "versions"]);
+    demo.pages(&first, "first-", &["versions", "install"]);
+    let package = versions::list(&first.hub, false).available[0].package.clone().unwrap();
+    let begun = fetch::part(&releases::archive(&first.hub, &package));
+    fs::create_dir_all(begun.parent().unwrap()).unwrap();
+    fs::write(&begun, vec![0; 9_000_000]).unwrap();
+    versions::list(&first.hub, true);
+    demo.take(&first, "install-begun", &["--page", "install", "--size", SMALL]);
+    fs::remove_file(&begun).unwrap();
     let host = first.server.url.len();
     let path = versions::list(&first.hub, false).available[0].package.clone().unwrap().url[host..].to_string();
     first.server.trick(&path, Trick::Slow(Duration::from_millis(400)), LOOKS.len());
     demo.take(&first, "installing", &["--page", "projects", "--also", "install 0.2.1", "--after", "4500"]);
+    first.server.trick(&path, Trick::Slow(Duration::from_millis(400)), LOOKS.len());
+    let coming = ["--page", "versions", "--also", "install 0.2.1", "--after", "4500"];
+    demo.take(&first, "installing-versions", &coming);
     first.server.calm();
     first.install("0.2.1");
     demo.take(&first, "welcome-ready", &["--page", "projects"]);
@@ -59,8 +69,15 @@ fn main() {
         project(&full, &home, name, kind, version);
     }
     projects::back_up(&full.hub, "raven-tale", &Job::default()).unwrap();
-    demo.pages(&full, "", &["projects", "new", "versions", "pc", "settings"]);
-    let dialogs: [(&str, &[&str]); 8] = [
+    let own = place.join("My own Skald");
+    fs::create_dir_all(&own).unwrap();
+    fs::copy(versions::program(&newest.folder), versions::program(&own)).unwrap();
+    versions::link(&full.hub, &own).unwrap();
+    demo.pages(&full, "", &["projects", "new", "versions", "install", "pc", "settings"]);
+    let dialogs: [(&str, &[&str]); 11] = [
+        ("menu", &["--page", "versions", "--press", "1130x244"]),
+        ("details", &["--page", "versions", "--dialog", "open"]),
+        ("details-small", &["--page", "versions", "--dialog", "open", "--size", SMALL]),
         ("backups", &["--page", "projects", "--dialog", "backups"]),
         ("restore", &["--page", "projects", "--dialog", "restore"]),
         ("clean", &["--page", "versions", "--dialog", "clean"]),
@@ -71,6 +88,10 @@ fn main() {
         ("change-small", &["--page", "projects", "--dialog", "use", "--size", SMALL]),
     ];
     demo.all(&full, &dialogs.map(|(name, args)| (name.to_string(), args)));
+    let kept = settings::read(&full.hub);
+    settings::write(&full.hub, &settings::Settings { tiles: true, ..kept.clone() }).unwrap();
+    demo.pages(&full, "tiles-", &["projects"]);
+    settings::write(&full.hub, &kept).unwrap();
     demo.take(&full, "news", &["--page", "projects", "--also", "backup kart-night"]);
     opening(&demo, &full);
     fs::remove_dir_all(projects::find(&full.hub, "old-cave").unwrap().path).unwrap();
@@ -80,6 +101,9 @@ fn main() {
     full.server.trick(&old.url[full.server.url.len()..], Trick::Spoil, 99);
     demo.take(&full, "trouble", &["--page", "projects", "--also", "install 0.2.0"]);
     demo.take(&full, "trouble-small", &["--page", "projects", "--also", "install 0.2.0", "--size", SMALL]);
+    full.publish(Release::with_servers("v0.3.0"));
+    versions::list(&full.hub, true);
+    demo.pages(&full, "fresh-", &["versions"]);
     full.server.url = "http://127.0.0.1:9".into();
     let file = full.hub.cache().join("releases.json");
     let mut kept: serde_json::Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
@@ -131,10 +155,10 @@ fn stage(dir: &Path) -> Stage {
     let mut s = Stage::at(dir.into()).keep();
     s.publish(Release::engine("v0.2.0"));
     let filler = skald_hub_trial::stage::noise(40_000_000);
-    let mut r = Release::engine("v0.2.1");
+    let mut r = Release::with_servers("v0.2.1");
     let inside = format!("{}/assets/more.bin", r.name.trim_end_matches(".zip").trim_end_matches(".tar.gz"));
     r.items.push(skald_hub_trial::Item::File(inside, filler));
-    s.publish(Release { date: "2026-12-24T10:00:00Z", ..Release::of("v0.2.1", r.name, r.items) });
+    s.publish(Release { date: "2026-12-24T10:00:00Z", servers: r.servers, ..Release::of("v0.2.1", r.name, r.items) });
     s.publish(Release { date: "2026-12-25T03:00:00Z", ..Release::engine("nightly") });
     versions::list(&s.hub, true);
     s

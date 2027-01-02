@@ -34,7 +34,7 @@ pub fn restore(hub: &Hub, wish: &str, wanted: Option<&Path>, job: &Job) -> Resul
     let mark = format!(".hub-{}-{}", files::now(), std::process::id());
     let (new, old) = (files::beside(&project.path, &format!("{mark}-new")), files::beside(&project.path, &mark));
     let most = unpack::limit(from.size);
-    let done = unpack::unpack(&Order { hub, archive: &from.file, to: &new, most, job }).and_then(|()| {
+    let done = unpack::unpack(&Order { hub, archive: &from.file, to: &new, most, skip: &[], job }).and_then(|()| {
         if !new.join("game.toml").is_file() {
             return Err(Fail::new("bad_backup").with("path", from.file.display()));
         }

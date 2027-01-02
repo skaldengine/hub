@@ -63,7 +63,10 @@ fn everything_important_works_with_the_keyboard() {
     let mut h = open(&s, vec2(1080.0, 720.0));
     tab_to(&mut h, "Versions");
     assert_eq!(h.state().page, Page::Versions);
+    tab_to(&mut h, "Install a version");
+    assert_eq!(h.state().page, Page::Install);
     tab_to(&mut h, "Install");
+    assert_eq!(h.state().page, Page::Versions);
     assert_eq!(versions::installed(&s.hub).len(), 1);
     tab_to(&mut h, "Projects");
     tab_to(&mut h, "New project");
@@ -98,14 +101,16 @@ fn removing_a_version_asks_first_and_names_the_projects() {
     let mut h = open(&s, vec2(1080.0, 720.0));
     h.state_mut().page = Page::Versions;
     settle(&mut h);
-    click(&mut h, "Remove this version");
+    click(&mut h, "Skald 0.2.1: More");
+    click(&mut h, "Remove …");
     h.get_by_label("Remove Skald 0.2.1?");
     assert_eq!(h.query_all_by_label_contains("The a").count(), 2);
     h.key_press(Key::Escape);
     settle(&mut h);
     assert!(h.query_by_label("Remove Skald 0.2.1?").is_none());
     assert_eq!(versions::installed(&s.hub).len(), 1);
-    click(&mut h, "Remove this version");
+    click(&mut h, "Skald 0.2.1: More");
+    click(&mut h, "Remove …");
     click(&mut h, "Remove");
     assert!(versions::installed(&s.hub).is_empty());
     h.state_mut().page = Page::Projects;
@@ -143,7 +148,7 @@ fn every_page_shows_in_both_languages_and_small() {
         let mut h = open(&s, size);
         for (lang, title) in [(Lang::En, "Settings"), (Lang::De, "Einstellungen")] {
             h.state_mut().speak(lang);
-            for page in [Page::Projects, Page::New, Page::Versions, Page::Pc, Page::Settings] {
+            for page in [Page::Projects, Page::New, Page::Versions, Page::Install, Page::Pc, Page::Settings] {
                 h.state_mut().go(page);
                 settle(&mut h);
                 assert!(h.query_by_label("?").is_none(), "a text is missing on {page:?}");
@@ -173,7 +178,7 @@ fn nothing_is_cut_off_at_the_right_edge() {
     h.state_mut().data.report = Some(Ok(nobody(vec![])));
     for lang in [Lang::En, Lang::De] {
         h.state_mut().speak(lang);
-        for page in [Page::Projects, Page::Versions, Page::Pc, Page::Settings] {
+        for page in [Page::Projects, Page::Versions, Page::Install, Page::Pc, Page::Settings] {
             h.state_mut().go(page);
             settle(&mut h);
             for role in [Role::Link, Role::Button, Role::Label] {
@@ -229,14 +234,14 @@ fn without_a_network_the_window_says_so_and_goes_on() {
 fn a_list_that_may_be_old_says_so() {
     let s = Stage::with("old-list", &["v0.2.1"]);
     let mut h = open(&s, vec2(1080.0, 720.0));
-    h.state_mut().go(Page::Versions);
+    h.state_mut().go(Page::Install);
     settle(&mut h);
     assert!(h.query_by_label_contains("GitHub cannot be reached").is_none());
     s.server.trick(skald_hub_trial::stage::RELEASES, Trick::Status(500), 99);
     h.key_press(Key::F5);
     settle(&mut h);
     h.get_by_label_contains("GitHub cannot be reached");
-    h.get_by_label("Skald 0.2.1");
+    h.get_by_role_and_label(Role::RadioButton, "Skald 0.2.1");
 }
 
 #[test]
@@ -254,7 +259,7 @@ fn every_text_that_the_code_asks_for_exists() {
             let Some((group, rest)) = word.split_once('.') else { continue };
             let groups = [
                 "app", "update", "welcome", "projects", "new", "versions", "remove", "use", "pc", "notes", "settings",
-                "backup", "clean",
+                "backup", "clean", "part", "storage", "stage",
             ];
             let plain = |t: &str| t.chars().all(|c| c.is_ascii_lowercase() || c == '_');
             if groups.contains(&group) && !rest.is_empty() && plain(rest) && rest != "json" {

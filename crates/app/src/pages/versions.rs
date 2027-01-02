@@ -1,193 +1,155 @@
+use super::{storage, version};
 use crate::{
-    Dialog, Window,
+    Window,
     notices::reveal,
+    pick::For,
     say::capital,
     theme::{self, icons},
     widgets::{self, Look},
 };
-use egui::{Align, Layout, Ui};
+use egui::{Align, Color32, Layout, Ui, vec2};
 use skald_hub_core::{
     Command,
     card::{Able, Verdict},
-    clean,
     releases::Release,
-    versions::Installed,
 };
 
 pub fn show(w: &mut Window, ui: &mut Ui) {
+    let (mut get, mut link) = (false, false);
     widgets::head(ui, w.say.t("app.versions"), w.say.t("versions.about"), |ui| {
+        get = widgets::button(ui, Look::Main, Some(icons::PLUS), w.say.t("versions.get")).clicked();
+        let words = w.say.t("versions.link");
+        let add = match ui.available_width() < 400.0 {
+            true => widgets::icon_button(ui, icons::FOLDER_PLUS, words),
+            false => widgets::button(ui, Look::Plain, Some(icons::FOLDER_PLUS), words),
+        };
+        link = add.on_hover_text(w.say.t("versions.link_tip")).clicked();
         if w.work.find(|c| matches!(c, Command::List { .. })).is_some() {
             ui.spinner();
         } else if widgets::icon_button(ui, icons::ARROW_CLOCKWISE, w.say.t("versions.refresh")).clicked() {
             w.look_again(ui.ctx());
         }
     });
-    let all = w.data.versions.clone();
-    if let Some(e) = &all.fail {
+    if get {
+        w.ask_order(None);
+    }
+    if link {
+        w.pick(ui.ctx(), For::Link);
+    }
+    offline(w, ui);
+    let coming: Vec<String> = w.work.installs().filter(|id| w.data.versions.have(id).is_none()).collect();
+    for id in &coming {
+        version::coming(w, ui, id);
+    }
+    fresh(w, ui);
+    let all = w.data.versions.installed.clone();
+    if all.is_empty() && coming.is_empty() {
+        empty(w, ui);
+    }
+    for v in &all {
+        version::show(w, ui, v);
+    }
+    away(w, ui);
+    storage::show(w, ui);
+}
+
+pub fn offline(w: &Window, ui: &mut Ui) {
+    if let Some(e) = &w.data.versions.fail {
         let words = if e.passes() { w.say.t("app.offline").into() } else { e.say(w.say.0) };
         widgets::paragraph(ui, &words, theme::warn());
+        ui.add_space(6.0);
     }
-    widgets::heading(ui, w.say.t("versions.installed"));
-    if all.installed.is_empty() {
-        widgets::text(ui, w.say.t("versions.none"), theme::soft());
-    }
-    for v in &all.installed {
-        installed(w, ui, v);
-    }
-    unused(w, ui);
-    available(w, ui, &all.available);
-    nightly(w, ui);
 }
 
-fn have(w: &Window, id: &str) -> bool {
-    w.data.versions.installed.iter().any(|v| v.id == id)
-}
-
-fn limits(w: &Window, ui: &mut Ui, id: &str) {
-    let Some(Ok(r)) = &w.data.report else { return };
+pub fn limit(w: &Window, id: &str) -> Option<(&'static str, Color32)> {
+    let Some(Ok(r)) = &w.data.report else { return None };
     if r.verdict.needs_driver() || r.verdict == Verdict::TooOld {
-        return;
+        return None;
     }
     match r.able(id) {
-        Able { solid: true, .. } => {}
-        Able { flat: true, .. } => drop(widgets::badge(ui, w.say.t("versions.only_flat"), theme::soft())),
-        _ => drop(widgets::badge(ui, w.say.t("versions.not_yet"), theme::warn())),
+        Able { solid: true, .. } => None,
+        Able { flat: true, .. } => Some((w.say.t("versions.only_flat"), theme::soft())),
+        _ => Some((w.say.t("versions.not_yet"), theme::warn())),
     }
 }
 
-fn one(w: &mut Window, ui: &mut Ui, id: &str, about: &str, right: impl FnOnce(&mut Window, &mut Ui)) {
-    let job = w.installing(id).map(|t| t.job.clone());
-    widgets::card(ui, |ui| {
+pub fn about(w: &Window, r: &Release) -> String {
+    let date = w.say.f("versions.date", &[("date", &w.say.date(&r.date))]);
+    let size = r.package.as_ref().map_or_else(|| w.say.t("versions.not_here").into(), |p| w.say.size(p.size));
+    capital(&format!("{date} · {size}"))
+}
+
+fn fresh(w: &mut Window, ui: &mut Ui) {
+    let Some(r) = w.data.fresh().cloned().filter(|r| w.installing(&r.id).is_none()) else { return };
+    let (mut now, mut more, mut notes) = (false, false, false);
+    widgets::bright_card(ui, |ui| {
+        let wide = ui.available_width() > 600.0;
         ui.horizontal(|ui| {
+            widgets::icon(ui, icons::ARROW_CIRCLE_UP, theme::solid(28.0), theme::gold());
+            ui.add_space(4.0);
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
-                ui.spacing_mut().interact_size.y = 24.0;
-                ui.horizontal(|ui| {
-                    let size = ui.available_width();
-                    ui.label(theme::big(&w.say.version(id), 16.0, theme::bright(), size));
-                    limits(w, ui, id);
-                });
-                widgets::text(ui, about, theme::soft());
+                let words = w.say.f("versions.fresh", &[("version", &r.id)]);
+                ui.label(theme::big(&words, 16.0, theme::bright(), ui.available_width()));
+                widgets::text(ui, about(w, &r), theme::soft());
             });
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                right(w, ui);
-                if w.data.versions.release(id).is_some() {
+                let sign = Some(icons::DOWNLOAD_SIMPLE);
+                now = widgets::button(ui, Look::Main, sign, w.say.t("versions.install")).clicked();
+                more = widgets::button(ui, Look::Plain, None, w.say.t("versions.options")).clicked();
+                if wide {
                     ui.add_space(6.0);
-                    if widgets::link(ui, w.say.t("versions.notes")).clicked() {
-                        w.notes(ui.ctx(), id);
-                    }
+                    notes = widgets::link(ui, w.say.t("versions.notes")).clicked();
                 }
             });
         });
-        if let Some(job) = job
-            && widgets::progress(ui, w.say, &job)
-        {
-            job.stop();
-        }
     });
-    ui.add_space(4.0);
+    ui.add_space(6.0);
+    if now {
+        w.start(ui.ctx(), w.install(&r.id));
+    }
+    if more {
+        w.ask_order(Some(r.id.clone()));
+    }
+    if notes {
+        w.notes(ui.ctx(), &r.id);
+    }
 }
 
-fn installed(w: &mut Window, ui: &mut Ui, v: &Installed) {
-    let uses: Vec<&str> = {
-        let all = w.data.projects.iter().flatten();
-        all.filter(|p| p.version.as_deref() == Some(v.id.as_str())).map(|p| p.title.as_str()).collect()
-    };
-    let mut all = vec![w.say.f("versions.date", &[("date", &w.say.date(&v.date))]), w.say.size(v.size)];
-    match uses.as_slice() {
-        [] => {}
-        [one] => all.push(w.say.f("versions.use_one", &[("title", one)])),
-        more => all.push(w.say.f("versions.uses", &[("n", &more.len())])),
-    }
-    one(w, ui, &v.id, &capital(&all.join(" · ")), |w, ui| {
-        if widgets::icon_button(ui, icons::TRASH, w.say.t("versions.remove_tip")).clicked() {
-            w.dialog = Some(Dialog::Remove(v.clone()));
-        }
-        if widgets::icon_button(ui, icons::FOLDER_OPEN, w.say.t("versions.show")).clicked() {
-            reveal(&v.folder);
-        }
-        let words = w.say.t("versions.update");
-        let may = v.newer && w.installing(&v.id).is_none();
-        if may && widgets::button(ui, Look::Plain, Some(icons::ARROW_CIRCLE_UP), words).clicked() {
-            w.start(ui.ctx(), Command::Install { version: v.id.clone() });
-        }
+fn empty(w: &mut Window, ui: &mut Ui) {
+    let mut get = false;
+    widgets::card(ui, |ui| {
+        ui.vertical_centered(|ui| {
+            ui.add_space(34.0);
+            widgets::icon(ui, icons::STACK, theme::body(44.0), theme::edge());
+            ui.add_space(6.0);
+            ui.label(theme::big(w.say.t("versions.none"), 18.0, theme::bright(), ui.available_width()));
+            let words = w.say.t("versions.none_about");
+            widgets::text(ui, words, theme::soft());
+            ui.add_space(10.0);
+            get = widgets::button(ui, Look::Main, Some(icons::DOWNLOAD_SIMPLE), w.say.t("versions.pick")).clicked();
+            ui.add_space(34.0);
+        });
     });
-}
-
-fn unused(w: &mut Window, ui: &mut Ui) {
-    let Some(projects) = &w.data.projects else { return };
-    let old = clean::unused(&w.data.versions.installed, projects);
-    if old.is_empty() {
-        return;
-    }
-    let size = old.iter().map(|v| v.size).sum();
-    let names = old.iter().map(|v| v.id.as_str()).collect::<Vec<_>>().join(", ");
-    let about = w.say.f("clean.about", &[("versions", &names), ("size", &w.say.size(size))]);
-    ui.horizontal(|ui| {
-        ui.add_space(18.0);
-        widgets::text(ui, about, theme::soft());
-        if widgets::link(ui, w.say.t("clean.open")).clicked() {
-            w.dialog = Some(Dialog::Clean(old));
-        }
-    });
-}
-
-fn available(w: &mut Window, ui: &mut Ui, all: &[Release]) {
-    let open: Vec<&Release> = all.iter().filter(|r| !have(w, &r.id)).collect();
-    widgets::heading(ui, w.say.t("versions.available"));
-    if open.is_empty() {
-        let system = skald_hub_core::SYSTEM;
-        if !all.is_empty() {
-            widgets::text(ui, w.say.t("versions.all"), theme::soft());
-        } else if w.data.asked && w.data.versions.fail.is_none() {
-            widgets::text(ui, w.say.f("welcome.none", &[("system", &system)]), theme::warn());
-        }
-        return;
-    }
-    let wanted = match &w.data.report {
-        Some(Ok(r)) => r.flat.to_install().or(r.solid.to_install()).map(String::from),
-        _ => None,
-    };
-    let first = || w.data.versions.installed.is_empty().then(|| open[0].id.clone());
-    let main = wanted.or_else(|| w.data.fresh().map(|r| r.id.clone())).or_else(first);
-    let (now, old): (Vec<_>, Vec<_>) = open.iter().partition(|r| main.as_ref() == Some(&r.id) || w.view.older);
-    for r in now {
-        release(w, ui, r, main.as_ref() == Some(&r.id));
-    }
-    if !old.is_empty() {
-        let words = w.say.f("versions.older", &[("n", &old.len())]);
-        if widgets::link(ui, &words).clicked() {
-            w.view.older = true;
-        }
+    if get {
+        w.ask_order(None);
     }
 }
 
-fn nightly(w: &mut Window, ui: &mut Ui) {
-    let Some(r) = w.data.versions.nightly.clone().filter(|r| !have(w, &r.id)) else { return };
-    widgets::heading(ui, w.say.t("versions.nightly"));
-    widgets::text(ui, w.say.t("versions.nightly_about"), theme::soft());
-    ui.add_space(4.0);
-    release(w, ui, &r, false);
-}
-
-fn release(w: &mut Window, ui: &mut Ui, r: &Release, main: bool) {
-    let size = r.package.as_ref().map_or(0, |p| p.size);
-    let partly = r.downloaded > 0 && r.downloaded < size;
-    let date = w.say.f("versions.date", &[("date", &w.say.date(&r.date))]);
-    let about = match &r.package {
-        None => w.say.t("versions.not_here").into(),
-        Some(_) if partly => {
-            let (done, total) = (w.say.size(r.downloaded), w.say.size(size));
-            w.say.f("versions.partly", &[("done", &done), ("total", &total)])
-        }
-        Some(_) => w.say.size(size),
-    };
-    one(w, ui, &r.id, &capital(&format!("{date} · {about}")), |w, ui| {
-        let words = w.say.t(if partly { "versions.go_on" } else { "versions.install" });
-        let look = if main { Look::Main } else { Look::Plain };
-        let may = r.package.is_some() && w.installing(&r.id).is_none();
-        if may && widgets::button(ui, look, Some(icons::DOWNLOAD_SIMPLE), words).clicked() {
-            w.start(ui.ctx(), Command::Install { version: r.id.clone() });
-        }
-    });
+fn away(w: &mut Window, ui: &mut Ui) {
+    for folder in w.data.versions.away.clone() {
+        ui.allocate_ui_with_layout(vec2(ui.available_width(), 34.0), Layout::right_to_left(Align::Center), |ui| {
+            if widgets::link(ui, w.say.t("versions.forget")).clicked() {
+                w.start(ui.ctx(), Command::Unlink { folder: folder.clone() });
+            }
+            if widgets::icon_button(ui, icons::FOLDER_OPEN, w.say.t("versions.show")).clicked() {
+                reveal(&folder);
+            }
+            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                widgets::icon(ui, icons::PLUGS, theme::body(18.0), theme::warn());
+                let words = w.say.f("versions.away", &[("path", &folder.display())]);
+                widgets::line(ui, &words, theme::body(14.0), theme::warn());
+            });
+        });
+    }
 }

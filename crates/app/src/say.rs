@@ -57,6 +57,13 @@ impl Say {
     pub fn version(self, id: &str) -> String {
         if id == NIGHTLY { self.t("versions.nightly_name").into() } else { format!("Skald {id}") }
     }
+    pub fn part(self, id: &str) -> &'static str {
+        self.t(match id {
+            "server-linux-x86_64" => "part.linux",
+            "server-linux-aarch64" => "part.arm",
+            _ => "part.windows",
+        })
+    }
     pub fn kind(self, name: &str, about: &str) -> (String, String) {
         let find = |what: &str| text::find(self.0, &format!("kind.{name}.{what}")).map(String::from);
         (find("title").unwrap_or_else(|| capital(name)), find("about").unwrap_or_else(|| capital(about)))

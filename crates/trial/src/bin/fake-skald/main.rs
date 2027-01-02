@@ -23,6 +23,9 @@ fn main() {
     let has = |name: &str| own.join(name).exists();
     match words.as_slice() {
         ["wait", seconds] => std::thread::sleep(Duration::from_secs(seconds.parse().unwrap())),
+        ["--version"] => {
+            println!("skald {}", fs::read_to_string(own.join("version.txt")).unwrap_or("9.9.9".into()).trim());
+        }
         ["--help"] => {
             println!("Usage: skald <COMMAND>\n\nCommands:\n  new      Create a game\n  edit     The editor");
             if has("can-upgrade") {

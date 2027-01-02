@@ -68,13 +68,27 @@ impl Work {
         self.tasks.iter().find(|t| is(&t.command))
     }
     pub fn install(&self, id: &str) -> Option<&Task> {
-        self.find(|c| matches!(c, Command::Install { version } if version == id))
+        self.find(|c| matches!(c, Command::Install { version, .. } if version == id))
+    }
+    pub fn installs(&self) -> impl Iterator<Item = String> + '_ {
+        self.tasks.iter().filter_map(|t| match &t.command {
+            Command::Install { version, .. } => Some(version.clone()),
+            _ => None,
+        })
+    }
+    pub fn on(&self, id: &str) -> Option<&Task> {
+        self.find(|c| match c {
+            Command::Install { version, .. } | Command::Part { version, .. } => version == id,
+            Command::Repair { version } | Command::Move { version, .. } | Command::Remove { version } => version == id,
+            _ => false,
+        })
     }
     pub fn long(&self) -> Option<&Task> {
         self.find(|c| {
             let more = matches!(c, Command::Backup { .. } | Command::New { .. } | Command::Restore { .. });
             let one = matches!(c, Command::Install { .. } | Command::Update { check: false } | Command::Clean { .. });
-            one || more || matches!(c, Command::Use { dry: false, .. })
+            let care = matches!(c, Command::Part { .. } | Command::Repair { .. } | Command::Move { .. });
+            one || more || care || matches!(c, Command::Use { dry: false, .. })
         })
     }
     pub fn idle(&self) -> bool {

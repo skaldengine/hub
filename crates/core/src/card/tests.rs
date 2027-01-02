@@ -35,6 +35,7 @@ fn versions(installed: &[&str], available: &[&str]) -> Versions {
         notes: String::new(),
         text: None,
         package: Some(package()),
+        parts: vec![],
         downloaded: 0,
     };
     Versions {

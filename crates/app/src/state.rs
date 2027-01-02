@@ -1,5 +1,5 @@
 use crate::{
-    Dialog, Form, bar, keys,
+    Dialog, Form, Order, bar, keys,
     notices::{self, Notices},
     pages,
     pick::For,
@@ -13,14 +13,15 @@ use crate::{
 use clap::ValueEnum;
 use egui::{CentralPanel, Context, Frame, Margin, Panel, Ui};
 use skald_hub_core::{
-    Command, Fail, Hub,
+    Change, Command, Fail, Hub,
     card::{Able, Report},
     engine::Kind,
     projects::{Backup, Project},
     releases::Release,
     settings::{Appearance, Settings},
+    storage::{self, Storage},
     update::Update,
-    versions::{Versions, newer},
+    versions::{self, Versions, newer},
 };
 use std::{
     collections::HashMap,
@@ -33,6 +34,7 @@ pub enum Page {
     Projects,
     New,
     Versions,
+    Install,
     Pc,
     Settings,
 }
@@ -48,6 +50,7 @@ pub struct Data {
     pub plans: HashMap<(String, String), Vec<String>>,
     pub update: Option<Update>,
     pub settings: Settings,
+    pub storage: Option<Storage>,
 }
 
 impl Data {
@@ -62,7 +65,10 @@ impl Data {
         if p.flat == Some(false) { able.solid } else { able.flat }
     }
     pub fn own(&self, p: &Project) -> Option<String> {
-        p.version.clone().or_else(|| self.versions.installed.first().map(|v| v.id.clone()))
+        p.version.clone().or_else(|| self.usual().map(String::from))
+    }
+    pub fn usual(&self) -> Option<&str> {
+        versions::usual(&self.versions.installed, self.settings.version.as_deref()).map(|v| v.id.as_str())
     }
     pub fn runs(&self, p: &Project) -> bool {
         self.own(p).is_none_or(|v| self.fits(p, &v))
@@ -75,12 +81,12 @@ impl Data {
     pub fn newer(&self, p: &Project) -> Option<(String, bool)> {
         let own = p.version.as_deref()?;
         let fits = |id: &str| newer(id, own) && self.fits(p, id);
-        let here = self.versions.installed.iter().map(|v| &v.id).find(|id| fits(id));
+        let here = self.versions.installed.iter().filter(|v| !v.linked).map(|v| &v.id).find(|id| fits(id));
         let there = || self.versions.newest().map(|r| &r.id).filter(|id| fits(id));
         here.map(|id| (id.clone(), true)).or_else(|| there().map(|id| (id.clone(), false)))
     }
     pub fn fresh(&self) -> Option<&Release> {
-        let mut have = self.versions.installed.iter().filter(|v| !v.nightly);
+        let mut have = self.versions.installed.iter().filter(|v| !v.nightly && !v.linked);
         let first = have.next()?;
         self.versions.newest().filter(|r| newer(&r.id, &first.id))
     }
@@ -92,7 +98,7 @@ impl Data {
 
 #[derive(Default)]
 pub struct View {
-    pub older: bool,
+    pub open: Option<String>,
     pub jump: Option<f32>,
 }
 
@@ -102,6 +108,7 @@ pub struct Window {
     pub page: Page,
     pub dialog: Option<Dialog>,
     pub form: Form,
+    pub order: Order,
     pub search: String,
     pub view: View,
     pub own_bar: bool,
@@ -114,19 +121,21 @@ pub struct Window {
     pub(crate) size: Size,
     pub(crate) picker: Option<(For, Receiver<Option<PathBuf>>)>,
     began: bool,
+    pub(crate) fresh: bool,
     focused: bool,
 }
 
 impl Window {
     pub fn new(hub: Hub) -> Self {
         let settings = skald_hub_core::settings::read(&hub);
-        let versions = skald_hub_core::versions::kept(&hub);
+        let versions = versions::kept(&hub);
         Self {
             say: Say(settings.lang()),
             data: Data { versions, settings, ..Data::default() },
             page: Page::Projects,
             dialog: None,
             form: Form::default(),
+            order: Order::default(),
             search: String::new(),
             view: View::default(),
             own_bar: true,
@@ -139,6 +148,7 @@ impl Window {
             hub: Arc::new(hub),
             picker: None,
             began: false,
+            fresh: false,
             focused: true,
         }
     }
@@ -154,11 +164,15 @@ impl Window {
         }
         self.work.start(ctx, &self.hub, command, then);
     }
+    pub(crate) fn set(&mut self, ctx: &Context, change: Change) {
+        self.start(ctx, Command::Settings(change));
+    }
     pub fn able(&self, version: &str) -> Able {
         self.data.able(version)
     }
     pub(crate) fn know(&mut self, versions: Versions) {
         self.data.versions = versions;
+        self.data.storage = Some(storage::look(&self.hub));
         if let Some(Ok(r)) = &mut self.data.report {
             r.look(&self.data.versions);
         }
@@ -194,8 +208,10 @@ impl Window {
         }
     }
     pub fn go(&mut self, page: Page) {
-        if page == Page::New {
-            self.open_form();
+        match page {
+            Page::New => self.open_form(),
+            Page::Install if self.order.version.is_none() => self.order_first(),
+            _ => {}
         }
         self.view.jump = Some(0.0);
         self.page = page;

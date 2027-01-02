@@ -49,7 +49,7 @@ pub fn kinds(hub: &Hub, version: Option<&str>) -> Result<Vec<Kind>> {
 }
 
 fn version_or_newest(hub: &Hub, id: Option<&str>) -> Result<versions::Installed> {
-    id.map_or_else(|| versions::newest(hub), |id| versions::find(hub, id))
+    versions::of_choice(hub, id)
 }
 
 pub fn name_is_good(name: &str) -> bool {

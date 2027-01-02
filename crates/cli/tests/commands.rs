@@ -50,6 +50,34 @@ fn an_agent_can_do_everything_without_a_window() {
 }
 
 #[test]
+fn an_agent_chooses_parts_and_folders_too() {
+    let s = Stage::with_servers("cli-parts", &["v0.3.0", "v0.3.1"]);
+    let good = |args: &[&str]| {
+        let (good, json, err) = call(&s, args);
+        assert!(good, "{args:?}: {err}");
+        json
+    };
+    let (other, third) = (s.dir.join("other drive"), s.dir.join("third drive"));
+    let (other, third) = (other.to_str().unwrap(), third.to_str().unwrap());
+    let none = good(&["install", "0.3.0", "--parts", "none", "--in", other]);
+    assert_eq!(none["installed"]["parts"].as_array().unwrap().len(), 0);
+    assert!(Path::new(other).join("0.3.0").is_dir());
+    let one = ["server-linux-x86_64"];
+    assert_eq!(good(&["part", "0.3.0", one[0]])["parts"]["parts"][0], one[0]);
+    assert_eq!(good(&["part", "0.3.0", one[0], "--remove"])["parts"]["parts"].as_array().unwrap().len(), 0);
+    assert_eq!(good(&["repair", "0.3.0"])["repaired"]["again"], false);
+    assert_eq!(good(&["move", "0.3.0", third])["moved"]["id"], "0.3.0");
+    assert!(Path::new(third).join("0.3.0").is_dir() && !Path::new(other).join("0.3.0").exists());
+    good(&["install", "0.3.1"]);
+    assert_eq!(good(&["settings", "--version", "0.3.0"])["version"], "0.3.0");
+    assert_eq!(good(&["new", "mygame"])["created"]["version"], "0.3.0");
+    assert!(good(&["settings", "--version", "newest"])["version"].is_null());
+    assert!(good(&["storage"])["storage"]["versions"].as_u64().unwrap() > 1_000_000);
+    let (bad, _, err) = call(&s, &["part", "0.3.0", "sound"]);
+    assert!(!bad && err.contains("server-linux-aarch64"), "{err}");
+}
+
+#[test]
 fn whoever_reads_the_answer_does_not_wait_for_the_editor_to_close() {
     let s = Stage::with("cli-open", &["v0.2.1"]);
     for args in [["install", "0.2.1"].as_slice(), &["new", "mygame"]] {

@@ -102,7 +102,7 @@ fn get(w: &mut Window, ui: &mut Ui) {
     ui.horizontal(|ui| {
         let words = w.say.f("welcome.install", &[("version", &new.id)]);
         if widgets::big(ui, Some(icons::DOWNLOAD_SIMPLE), &words).clicked() {
-            w.start(ui.ctx(), Command::Install { version: new.id.clone() });
+            w.start(ui.ctx(), w.install(&new.id));
         }
         let size = new.package.as_ref().map_or(0, |p| p.size);
         let words = if new.downloaded > 0 && new.downloaded < size {

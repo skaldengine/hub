@@ -29,7 +29,7 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
 }
 
 fn entry(w: &mut Window, ui: &mut Ui, page: Page, icon: &str, key: &str) {
-    let on = w.page == page || page == Page::Projects && w.page == Page::New;
+    let on = w.page == page || matches!((page, w.page), (Page::Projects, Page::New) | (Page::Versions, Page::Install));
     let dot = match (&w.data.report, page) {
         (Some(Ok(r)), Page::Pc) => Some(verdict_color(r.verdict)),
         (_, Page::Versions) if w.data.fresh().is_some() => Some(theme::gold()),
@@ -68,6 +68,7 @@ fn update(w: &mut Window, ui: &mut Ui) {
 fn job(w: &mut Window, ui: &mut Ui) {
     let seen = |c: &Command| match c {
         Command::Install { .. } => matches!(w.page, Page::Versions | Page::Projects),
+        Command::Part { .. } | Command::Repair { .. } | Command::Move { .. } => w.page == Page::Versions,
         Command::New { .. } => w.page == Page::New,
         Command::Use { .. } | Command::Restore { .. } => w.page == Page::Projects,
         _ => false,

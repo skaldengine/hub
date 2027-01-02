@@ -10,6 +10,14 @@ pub enum Item {
     Link(String, String),
 }
 
+impl Item {
+    pub fn name(&self) -> &str {
+        match self {
+            Item::File(name, _) | Item::Program(name, _) | Item::Link(name, _) => name,
+        }
+    }
+}
+
 pub fn hex(bytes: &[u8]) -> String {
     Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
 }

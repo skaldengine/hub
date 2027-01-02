@@ -35,6 +35,14 @@ impl Engine {
     pub fn of(v: &Installed) -> Self {
         Self { id: v.id.clone(), program: versions::program(&v.folder) }
     }
+    pub fn at(folder: &Path) -> Self {
+        Self { id: "?".into(), program: versions::program(folder) }
+    }
+    pub fn version(&self) -> Result<String> {
+        let said = self.call(|c| c.arg("--version"), SHORT)?;
+        let id = said.split_whitespace().last().and_then(|w| semver::Version::parse(w).ok());
+        id.map(|v| v.to_string()).ok_or_else(|| Fail::new("bad_answer").with("detail", said.trim()))
+    }
     fn command(&self) -> Command {
         let mut c = quiet(Command::new(&self.program));
         c.env_remove("SKALD_HOME").env_remove(crate::hub::HOME).env_remove(crate::hub::SERVER).stdin(Stdio::null());

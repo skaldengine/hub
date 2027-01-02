@@ -35,6 +35,7 @@ impl Window {
             Answer::Versions(all) => {
                 self.know(*all);
                 self.data.asked = true;
+                self.keep_nightly_fresh(ctx);
             }
             Answer::Installed(v) => {
                 self.again(ctx);
@@ -43,6 +44,38 @@ impl Window {
                 self.start(ctx, Command::Doctor);
                 self.tell(ctx, say.f("versions.installed_now", &[("version", &v.id)]), None);
             }
+            Answer::Parts(v) => {
+                self.again(ctx);
+                if let Command::Part { part, remove, .. } = command {
+                    let key = if *remove { "versions.part_off" } else { "versions.part_on" };
+                    self.tell(ctx, say.f(key, &[("part", &say.part(part)), ("version", &v.id)]), None);
+                }
+            }
+            Answer::Repaired(r) => {
+                self.again(ctx);
+                let key = if r.again { "versions.repaired" } else { "versions.sound" };
+                self.tell(ctx, say.f(key, &[("version", &r.version.id), ("files", &r.files)]), None);
+            }
+            Answer::Moved(v) => {
+                self.again(ctx);
+                let words = say.f("versions.moved", &[("version", &v.id), ("path", &v.folder.display())]);
+                self.tell(ctx, words, None);
+            }
+            Answer::Discarded(size) => {
+                self.start(ctx, Command::List { refresh: false });
+                self.tell(ctx, say.f("clean.done", &[("size", &say.size(size))]), None);
+            }
+            Answer::Linked(l) => {
+                self.again(ctx);
+                let words = say.f("versions.linked_now", &[("version", &l.versions.join(", "))]);
+                self.tell(ctx, words, None);
+            }
+            Answer::Unlinked(_) => {
+                self.again(ctx);
+                self.tell(ctx, say.t("versions.unlinked").into(), None);
+            }
+            Answer::Terminal(_) => {}
+            Answer::Storage(s) => self.data.storage = Some(s),
             Answer::Removed(v) => {
                 self.again(ctx);
                 self.tell(ctx, say.f("versions.removed", &[("version", &v.id)]), None);
@@ -111,11 +144,13 @@ impl Window {
                 }
                 self.data.report = Some(Ok(*r));
                 self.suggest();
+                self.keep_nightly_fresh(ctx);
             }
             Answer::Update(u) => self.updated(ctx, command, *u),
             Answer::Settings(_) => {
                 self.data.settings = skald_hub_core::settings::read(&self.hub);
                 self.say = Say(self.data.settings.lang());
+                self.know(versions::kept(&self.hub));
             }
         }
     }

@@ -1,6 +1,6 @@
 use crate::{Dialog, Window};
 use eframe::{App, Frame, glow};
-use egui::{Context, Event, RawInput, Ui, ViewportCommand};
+use egui::{Context, Event, Modifiers, PointerButton, Pos2, RawInput, Ui, ViewportCommand};
 use skald_hub_core::{clean, projects};
 use std::{
     path::{Path, PathBuf},
@@ -14,6 +14,8 @@ pub struct Shot {
     pub after: Option<Duration>,
     pub dialog: Option<String>,
     pub down: Option<f32>,
+    pub press: Option<Pos2>,
+    events: Vec<Event>,
     began: Instant,
     calm: Option<Instant>,
     picture: Arc<Mutex<Option<bool>>>,
@@ -23,7 +25,20 @@ pub struct Shot {
 impl Shot {
     pub fn new(window: Window, file: PathBuf, after: Option<Duration>, dialog: Option<String>) -> Self {
         let began = Instant::now();
-        Self { window, file, after, dialog, down: None, began, calm: None, picture: Arc::default(), asked: false }
+        let (down, press, events) = (None, None, vec![]);
+        Self {
+            window,
+            file,
+            after,
+            dialog,
+            down,
+            press,
+            events,
+            began,
+            calm: None,
+            picture: Arc::default(),
+            asked: false,
+        }
     }
     fn ready(&mut self) -> bool {
         const LONGEST: Duration = Duration::from_secs(40);
@@ -41,6 +56,11 @@ impl Shot {
         let version = self.window.data.versions.installed.first().cloned();
         let old =
             || clean::unused(&self.window.data.versions.installed, self.window.data.projects.as_deref().unwrap_or(&[]));
+        if self.dialog.as_deref() == Some("open") {
+            self.window.view.open = version.map(|v| v.id);
+            (self.dialog, self.calm) = (None, None);
+            return;
+        }
         let dialog = match (self.dialog.as_deref(), project, version) {
             (Some("remove"), _, Some(v)) => Dialog::Remove(v),
             (Some("notes"), _, _) => Dialog::Notes("0.2.1".into()),
@@ -65,6 +85,9 @@ impl App for Shot {
         let mouse =
             |e: &Event| matches!(e, Event::PointerMoved(_) | Event::PointerButton { .. } | Event::MouseMoved(_));
         input.events.retain(|e| !mouse(e));
+        if !self.events.is_empty() {
+            input.events.push(self.events.remove(0));
+        }
     }
     fn ui(&mut self, ui: &mut Ui, _: &mut Frame) {
         self.window.ui(ui);
@@ -73,6 +96,15 @@ impl App for Shot {
         if !self.asked && self.ready() {
             if let Some(y) = self.down.take() {
                 self.window.view.jump = Some(y);
+                self.calm = None;
+                return;
+            }
+            if let Some(pos) = self.press.take() {
+                let button = |pressed| {
+                    let (button, modifiers) = (PointerButton::Primary, Modifiers::NONE);
+                    Event::PointerButton { pos, button, pressed, modifiers }
+                };
+                self.events = vec![Event::PointerMoved(pos), button(true), button(false)];
                 self.calm = None;
                 return;
             }

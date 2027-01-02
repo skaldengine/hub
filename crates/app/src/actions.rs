@@ -25,6 +25,7 @@ pub enum Want {
     Backups,
     Use,
     Versions,
+    Terminal,
 }
 
 pub fn wish(p: &Project) -> String {
@@ -104,12 +105,13 @@ impl Window {
         match want {
             Want::Open => self.start(ctx, open),
             Want::Switch(version) => self.then(ctx, Command::Use { project, version, dry: false }, Some(open)),
-            Want::Install(version) => self.then(ctx, Command::Install { version }, Some(open)),
+            Want::Install(version) => self.then(ctx, self.install(&version), Some(open)),
             Want::Forget => self.start(ctx, Command::Forget { project }),
             Want::Folder => reveal(&p.path),
             Want::Backups => self.dialog = Some(Dialog::Backups(p.clone())),
             Want::Use => self.dialog = Some(Dialog::change(p, &self.data)),
             Want::Versions => self.go(Page::Versions),
+            Want::Terminal => self.start(ctx, Command::Terminal { project: Some(project), version: None }),
         }
     }
 }

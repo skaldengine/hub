@@ -116,7 +116,7 @@ pub fn add(hub: &Hub, folder: &Path) -> Result<Project> {
         return Err(Fail::new("no_game").with("path", folder.display()));
     }
     let known = list(hub).into_iter().find(|p| same(&p.path, &folder)).and_then(|p| p.version);
-    let version = known.or_else(|| versions::newest(hub).ok().map(|v| v.id));
+    let version = known.or_else(|| versions::of_choice(hub, None).ok().map(|v| v.id));
     note(hub, &folder, version.as_deref(), true)
 }
 

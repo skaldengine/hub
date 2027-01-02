@@ -23,6 +23,12 @@ pub fn paint(ui: &Ui, r: Rect) {
     }
 }
 
+pub fn raven_in(ui: &Ui, r: Rect, color: Color32) {
+    let edge = (r.height() * ui.ctx().pixels_per_point()).round().clamp(8.0, 1024.0) as usize;
+    let t = texture(ui.ctx(), "raven", [edge, edge], color);
+    ui.painter().image(t.id(), r, Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0)), Color32::WHITE);
+}
+
 fn texture(ctx: &Context, name: &'static str, size: [usize; 2], color: Color32) -> TextureHandle {
     let id = Id::unique((name, size, color));
     if let Some(t) = ctx.data(|d| d.get_temp::<TextureHandle>(id)) {

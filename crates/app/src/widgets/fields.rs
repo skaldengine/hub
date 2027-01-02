@@ -1,8 +1,8 @@
 use super::buttons::ring;
-use crate::theme;
+use crate::theme::{self, icons};
 use egui::{
-    Align, Align2, CursorIcon, Frame, Layout, Popup, Rect, Response, Role, Sense, Stroke, StrokeKind, TextEdit, Ui,
-    UiBuilder, WidgetInfo, vec2,
+    Align, Align2, ComboBox, CursorIcon, Frame, Layout, Popup, Rect, Response, Role, Sense, Stroke, StrokeKind,
+    TextEdit, Ui, UiBuilder, WidgetInfo, style::WidgetVisuals, vec2,
 };
 
 pub fn field(ui: &mut Ui, sign: Option<&str>, words: &mut String, hint: &str, name: &str) -> Response {
@@ -48,6 +48,13 @@ pub fn entry(ui: &mut Ui, sign: &str, words: &str) -> bool {
         ui.close();
     }
     pressed
+}
+
+pub fn chooser(ui: &mut Ui, id: &str, wide: f32, shown: &str, add: impl FnOnce(&mut Ui)) {
+    let arrow = |ui: &Ui, r: Rect, _: &WidgetVisuals, _: bool| {
+        ui.painter().text(r.center(), Align2::CENTER_CENTER, icons::CARET_DOWN, theme::body(15.0), theme::bright());
+    };
+    ComboBox::from_id_salt(id).width(wide).icon(arrow).selected_text(shown).show_ui(ui, add);
 }
 
 pub fn menu(button: &Response, add: impl FnOnce(&mut Ui)) {

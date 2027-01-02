@@ -6,11 +6,12 @@ The folder is `%LOCALAPPDATA%\Skald Hub` in Windows and `~/.local/share/skald-hu
 
 | | |
 |---|---|
-| `versions/<version>/` | One whole engine. `hub.json` inside says which one, from when, and its checksum |
+| `versions/<version>/` | One whole engine. `hub.json` inside says which one, from when, and its checksum. `hub-files.json` holds the checksum of every file |
+| `places.json` | Other folders with versions, and engines that the Hub did not install |
 | `downloads/` | Downloads that are not finished. A `.part` file continues where it stopped. After two weeks without a change they are deleted |
 | `backups/` | One ZIP per change of version, named after project, time and the version before. The comment of the ZIP holds the folder of the project, so two projects of the same name keep theirs apart. The Hub never deletes them |
 | `projects.json` | The list of projects, when each was opened last, and the version of those whose `game.toml` names none |
-| `settings.json` | Language, appearance, folder for new projects, whether to look for a new Hub |
+| `settings.json` | Language, appearance, folders for new projects and versions, the version for new projects, which parts to install, whether to look for a new Hub and a new nightly |
 | `cache/` | The last list of releases with their notes, and the list of what each version needs, so that the Hub works without a network. `window.json` is the size of the window |
 | `logs/` | What the editor said, one file per project |
 
@@ -26,6 +27,20 @@ At its very first start the Hub reads the list of projects that the editor keeps
 6. The archive is unpacked beside the other versions, into a folder with a name that begins with a dot. Only when it is complete does it get its real name. A half version is never listed and never started.
 
 A version that is running is neither replaced nor removed. Two windows of the Hub do not work on the same version at the same time.
+
+### Parts
+
+The package holds the editor, the engine and three programs for servers, which only games need that run online on a server of their own. Whoever leaves them out saves about 170 of 520 MB. They are skipped while unpacking, so the download stays as large as it is. Each of them is also a file of the release, and that is what the Hub loads if you want one later. The nightly has to be up to date for this, because server and engine have to be from the same day.
+
+### Other folders
+
+A version can lie in any folder, also on another drive. The Hub finds it through `places.json`. If that drive is not there, the folder is shown as missing and comes back with the drive. Moving a version renames its folder. Onto another drive the Hub copies everything first and removes the old folder only then. The uninstaller removes versions in the usual folder only.
+
+A Skald of your own, for example one you built yourself, only stands on the list. `skald --version` says what it is called. The Hub neither changes nor deletes it, and new projects take it only if you choose it.
+
+### Repair
+
+*Check and repair* compares every file with `hub-files.json`. If one is wrong or missing, the whole version is loaded and installed again, with the same parts and in the same folder. Versions that an older Hub installed have no such list and are loaded again at once.
 
 The checksum lies in the same release as the file. It protects from broken downloads and from a wrong file, not from somebody who can publish releases in the name of Skald.
 
@@ -55,7 +70,7 @@ If the folder is gone, steps 1 and 3 fall away and the project appears where it 
 
 ## Which versions are not used
 
-A version counts as used if a project on the list opens with it. The newest one and the nightly always stay. *Clean up* removes the rest after a question, and with it what is left of downloads that nobody has continued for a minute.
+A version counts as used if a project on the list opens with it. The newest one, the nightly and engines that the Hub did not install always stay. *Clean up* removes the rest after a question, and with it what is left of downloads that nobody has continued for a minute.
 
 ## How the graphics card is checked
 

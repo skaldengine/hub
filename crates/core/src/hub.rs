@@ -3,6 +3,7 @@ use crate::{
     fail::{At, Fail, Result},
     files,
     net::Http,
+    terminal,
 };
 use std::{fs, io, path::Path, path::PathBuf, time::Duration};
 
@@ -20,6 +21,7 @@ pub struct Hub {
     pub free: fn(&Path) -> io::Result<u64>,
     pub pause: Duration,
     pub eyes: Eyes,
+    pub terminal: fn(&mut std::process::Command) -> bool,
     pub server: Option<String>,
 }
 
@@ -38,7 +40,7 @@ impl Hub {
         let server = server.map(|s| s.trim_end_matches('/').to_string());
         let http = Http::new(server.clone());
         let (pause, eyes) = (Duration::from_millis(1000), Eyes::default());
-        Self { home, own_home: true, http, free: space, pause, eyes, server }
+        Self { home, own_home: true, http, free: space, pause, eyes, terminal: terminal::start, server }
     }
     pub fn versions(&self) -> PathBuf {
         self.home.join("versions")

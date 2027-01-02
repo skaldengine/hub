@@ -18,7 +18,7 @@ use skald_hub_trial::{
 fn what_is_new_opens_inside_the_hub() {
     let s = Stage::with("news", &["v0.2.1"]);
     let mut h = open(&s, vec2(1080.0, 720.0));
-    h.state_mut().go(Page::Versions);
+    h.state_mut().go(Page::Install);
     settle(&mut h);
     click(&mut h, "What is new");
     h.get_by_label("What is new in Skald 0.2.1");
@@ -27,7 +27,7 @@ fn what_is_new_opens_inside_the_hub() {
     h.key_press(Key::Escape);
     settle(&mut h);
     assert!(h.state().dialog.is_none());
-    assert_eq!(h.state().page, Page::Versions);
+    assert_eq!(h.state().page, Page::Install);
     click(&mut h, "What is new");
     click(&mut h, "Close");
     assert!(h.state().dialog.is_none());
@@ -35,8 +35,9 @@ fn what_is_new_opens_inside_the_hub() {
     let all = h.query_all_by_label("Install");
     all.max_by(|a, b| a.rect().top().total_cmp(&b.rect().top())).unwrap().click();
     settle(&mut h);
-    assert!(h.state().dialog.is_none());
-    assert_eq!(versions::installed(&s.hub).len(), 1);
+    assert!(h.state().dialog.is_none() && versions::installed(&s.hub).is_empty(), "the options come first");
+    click(&mut h, "Install");
+    assert_eq!((h.state().page, versions::installed(&s.hub).len()), (Page::Versions, 1));
     click(&mut h, "What is new");
     assert!(h.query_by_label("Install").is_none());
 }
@@ -80,7 +81,7 @@ fn the_window_has_its_own_buttons_and_no_text_lies_under_them() {
     for name in ["Minimise", "Maximise", "Close the window"] {
         assert!(h.get_by_label(name).rect().bottom() < 36.0);
     }
-    for page in [Page::Projects, Page::Versions, Page::Pc, Page::Settings] {
+    for page in [Page::Projects, Page::Versions, Page::Install, Page::Pc, Page::Settings] {
         h.state_mut().go(page);
         settle(&mut h);
         for role in [Role::Button, Role::Link, Role::Label] {

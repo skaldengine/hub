@@ -40,6 +40,8 @@ struct Args {
     dialog: Option<String>,
     #[arg(long, hide = true)]
     down: Option<f32>,
+    #[arg(long, hide = true, value_parser = two)]
+    press: Option<[f32; 2]>,
     #[arg(long, hide = true)]
     also: Option<String>,
 }
@@ -117,7 +119,7 @@ fn run(args: Args, hub: Hub) -> eframe::Result {
         Ok(match args.shot {
             Some(file) => {
                 let mut shot = Shot::new(window, file, after, args.dialog);
-                shot.down = args.down;
+                (shot.down, shot.press) = (args.down, args.press.map(egui::Pos2::from));
                 Box::new(shot)
             }
             None => Box::new(window),

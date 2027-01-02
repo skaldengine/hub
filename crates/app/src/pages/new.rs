@@ -21,7 +21,7 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
         w.go(Page::Projects);
     }
     ui.add_space(12.0);
-    let version = w.form.version.clone().or_else(|| w.data.versions.installed.first().map(|v| v.id.clone()));
+    let version = w.form.version.clone().or_else(|| w.data.usual().map(String::from));
     let Some(version) = version else {
         widgets::text(ui, w.say.t("new.none"), theme::warn());
         ui.add_space(6.0);
@@ -94,11 +94,6 @@ fn kinds(w: &mut Window, ctx: &Context, version: &str) -> Vec<Kind> {
     vec![]
 }
 
-fn label(ui: &mut Ui, words: &str) {
-    ui.add_space(10.0);
-    widgets::text(ui, words, theme::soft());
-}
-
 fn form(w: &mut Window, ui: &mut Ui, kinds: &[Kind]) {
     let kind = kinds.iter().find(|k| k.name == w.form.kind);
     if let Some((title, about)) = kind.map(|k| w.say.kind(&k.name, &k.about)) {
@@ -106,7 +101,7 @@ fn form(w: &mut Window, ui: &mut Ui, kinds: &[Kind]) {
         widgets::paragraph(ui, &about, theme::soft());
     }
     let name = w.say.t("new.name");
-    label(ui, name);
+    widgets::label(ui, name);
     let field = widgets::field(ui, None, &mut w.form.name, w.say.t("new.name_hint"), name);
     if std::mem::take(&mut w.form.fresh) {
         field.request_focus();
@@ -138,7 +133,7 @@ fn form(w: &mut Window, ui: &mut Ui, kinds: &[Kind]) {
 }
 
 fn place(w: &mut Window, ui: &mut Ui) {
-    label(ui, w.say.t("new.path"));
+    widgets::label(ui, w.say.t("new.path"));
     let (path, trouble) = match w.plan() {
         Plan::Good(_, to) => (to, None),
         Plan::Taken(to) => (to, Some("new.name_taken")),
@@ -155,10 +150,10 @@ fn place(w: &mut Window, ui: &mut Ui) {
 }
 
 fn versions(w: &mut Window, ui: &mut Ui) {
-    label(ui, w.say.t("new.version"));
+    widgets::label(ui, w.say.t("new.version"));
     let mut chosen = w.form.version.clone().unwrap_or_default();
     let shown = w.say.version(&chosen);
-    egui::ComboBox::from_id_salt("version").width(ui.available_width()).selected_text(shown).show_ui(ui, |ui| {
+    widgets::chooser(ui, "version", ui.available_width(), &shown, |ui| {
         for v in &w.data.versions.installed {
             ui.selectable_value(&mut chosen, v.id.clone(), w.say.version(&v.id));
         }

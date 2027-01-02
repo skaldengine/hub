@@ -158,6 +158,17 @@ pub fn choice(ui: &mut Ui, on: bool, text: &str) -> bool {
     resp.on_hover_cursor(CursorIcon::PointingHand).clicked()
 }
 
+pub fn icon_choice(ui: &mut Ui, on: bool, icon: &str, name: &str) -> bool {
+    let (r, resp) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::click());
+    resp.widget_info(|| WidgetInfo::selected(Role::RadioButton, ui.is_enabled(), on, name));
+    let hot = on || resp.hovered();
+    let (fill, ink) = if hot { (theme::calm(), theme::bright()) } else { (Color32::TRANSPARENT, theme::soft()) };
+    ui.painter().rect_filled(r, 10.0, fill);
+    ui.painter().text(r.center(), Align2::CENTER_CENTER, icon, theme::body(18.0), ink);
+    ring(ui, &resp, r, 10.0);
+    resp.on_hover_cursor(CursorIcon::PointingHand).on_hover_text(name).clicked()
+}
+
 pub fn switch(ui: &mut Ui, on: bool, name: &str) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(44.0, 26.0), Sense::click());
     resp.widget_info(|| WidgetInfo::selected(Role::Switch, ui.is_enabled(), on, name));

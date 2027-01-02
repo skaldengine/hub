@@ -76,7 +76,14 @@ pub fn progress(ui: &mut Ui, say: Say, job: &core::Job) -> bool {
             text(ui, format!("{} / {}", say.size(look.done), say.size(look.total)), theme::soft());
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let may = matches!(look.stage, core::Stage::Download | core::Stage::Unpack | core::Stage::Backup);
+            let may = matches!(
+                look.stage,
+                core::Stage::Download
+                    | core::Stage::Unpack
+                    | core::Stage::Backup
+                    | core::Stage::Move
+                    | core::Stage::Check
+            );
             if may && !job.stopped() {
                 stop = buttons::link(ui, say.t("app.cancel")).clicked();
                 ui.add_space(6.0);

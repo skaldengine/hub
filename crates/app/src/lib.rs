@@ -6,6 +6,7 @@ mod form;
 mod keys;
 mod notes;
 mod notices;
+mod order;
 mod pages;
 mod pick;
 mod pictures;
@@ -21,5 +22,6 @@ mod work;
 
 pub use dialogs::Dialog;
 pub use form::{Form, slug};
+pub use order::Order;
 pub use start::start;
 pub use state::{Data, Page, View, Window};
