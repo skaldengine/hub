@@ -96,6 +96,8 @@ The picture of a project is the one that its editor made last, then the one of t
 
 Light and dark are two palettes in `crates/app/src/theme/colors.rs`. A test makes sure that every text has a contrast of at least 4.5 to 1. *System* follows Windows while the Hub is running. In Linux it is dark, because there is no common way to ask.
 
+Everything that moves is in `crates/app/src/motion.rs`: pages and dialogs that arrive, rows that glide to their new place, details that unfold. Only the drawing moves, a click counts where the thing will stand. Nothing takes longer than about half a second, and then the window draws nothing more until something happens. If animations are switched off in Windows, the Hub has none either.
+
 *What is new* shows the notes of the release from GitHub. Links open in the browser if they begin with `https://`.
 
 ## Parts of the source

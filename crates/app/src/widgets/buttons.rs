@@ -1,7 +1,7 @@
-use crate::theme;
+use crate::{motion, theme};
 use egui::{
-    Align2, Color32, CursorIcon, FontId, Galley, Rect, Response, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo, pos2,
-    vec2,
+    Align2, Color32, CursorIcon, FontId, Galley, Rect, Response, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo,
+    emath::Rot2, epaint::TextShape, vec2,
 };
 use std::sync::Arc;
 
@@ -35,13 +35,19 @@ pub fn ring(ui: &Ui, resp: &Response, r: Rect, round: f32) {
 fn colors(ui: &Ui, look: Look, resp: &Response) -> (Color32, Color32) {
     let on = ui.is_enabled();
     let hot = on && (resp.hovered() || resp.is_pointer_button_down_on());
-    let pick = |a, b| if hot { b } else { a };
+    let t = motion::mix(ui, resp.id.with("hot"), hot, 1.0);
+    let pick = |a: Color32, b| a.lerp_to_gamma(b, t);
     match look {
         Look::Main => (pick(theme::ink(), theme::ink_hover()), theme::on_ink()),
         Look::Plain => (pick(theme::calm(), theme::calm_hover()), theme::bright()),
         Look::Quiet => (pick(Color32::TRANSPARENT, theme::calm()), theme::bright()),
         Look::Bad => (pick(theme::bad(), theme::bad_hover()), theme::on_bad()),
     }
+}
+
+fn pressed(ui: &Ui, resp: &Response, r: Rect) -> Rect {
+    let down = ui.is_enabled() && resp.is_pointer_button_down_on();
+    r.shrink(1.5 * motion::mix(ui, resp.id.with("down"), down, 0.7))
 }
 
 struct Inside {
@@ -64,7 +70,7 @@ fn sized(ui: &mut Ui, look: Look, size: Size, icon: Option<&str>, text: &str, le
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), text));
     if ui.is_rect_visible(r) {
         let (fill, ink) = colors(ui, look, &resp);
-        ui.painter().rect_filled(r, size.round, fill);
+        ui.painter().rect_filled(pressed(ui, &resp, r), size.round, fill);
         let mut at = r.left_center() + vec2(size.pad + (r.width() - inside.wide) / 2.0, 0.0);
         if let Some(s) = inside.sign {
             let wide = s.size().x;
@@ -92,12 +98,20 @@ pub fn full(ui: &mut Ui, icon: Option<&str>, text: &str) -> Response {
 }
 
 pub fn icon_button(ui: &mut Ui, icon: &str, tip: &str) -> Response {
+    turned_button(ui, icon, tip, |_| 0.0)
+}
+
+pub fn turned_button(ui: &mut Ui, icon: &str, tip: &str, angle: impl FnOnce(&Response) -> f32) -> Response {
     let (r, resp) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::click());
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), tip));
     if ui.is_rect_visible(r) {
         let (fill, ink) = colors(ui, Look::Quiet, &resp);
-        ui.painter().rect_filled(r, 10.0, fill);
-        ui.painter().text(r.center(), Align2::CENTER_CENTER, icon, theme::body(18.0), ink);
+        ui.painter().rect_filled(pressed(ui, &resp, r), 10.0, fill);
+        let sign = ui.painter().layout_no_wrap(icon.into(), theme::body(18.0), ink);
+        let (at, angle) = (r.center() - sign.size() / 2.0, angle(&resp));
+        let middle = sign.mesh_bounds.center().to_vec2();
+        let at = at + middle - Rot2::from_angle(angle) * middle;
+        ui.painter().add(TextShape { angle, ..TextShape::new(at, sign, ink) });
         ring(ui, &resp, r, 10.0);
     }
     resp.on_hover_cursor(CursorIcon::PointingHand).on_hover_text(tip)
@@ -118,20 +132,13 @@ pub fn nav(ui: &mut Ui, icon: &str, text: &str, on: bool, dot: Option<Color32>) 
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::click());
     resp.widget_info(|| WidgetInfo::selected(Role::Tab, true, on, text));
     if ui.is_rect_visible(r) {
-        let fill = match (on, resp.hovered()) {
-            (true, _) => theme::panel(),
-            (_, true) => theme::panel().gamma_multiply(0.5),
-            _ => Color32::TRANSPARENT,
-        };
-        ui.painter().rect_filled(r, 10.0, fill);
-        if on {
-            let bar = Rect::from_min_size(r.min + vec2(0.0, 11.0), vec2(3.0, 18.0));
-            ui.painter().rect_filled(bar, 1.5, theme::gold());
-        }
-        let ink = if on || resp.hovered() { theme::bright() } else { theme::soft() };
+        let hot = motion::mix(ui, resp.id.with("hot"), resp.hovered() && !on, 1.0);
+        let chosen = motion::mix(ui, resp.id.with("on"), on, 1.6);
+        ui.painter().rect_filled(r, 10.0, theme::panel().gamma_multiply(0.5 * hot));
+        let ink = theme::soft().lerp_to_gamma(theme::bright(), hot.max(chosen));
         let (sign, font) =
             if on { (theme::solid(19.0), theme::bold(15.0)) } else { (theme::body(19.0), theme::medium(15.0)) };
-        let shine = if on { theme::gold() } else { theme::soft() };
+        let shine = ink.lerp_to_gamma(theme::gold(), chosen);
         let middle = Align2::LEFT_CENTER;
         ui.painter().text(r.left_center() + vec2(14.0, if on { -2.0 } else { 0.0 }), middle, icon, sign, shine);
         ui.painter().text(r.left_center() + vec2(44.0, 0.0), middle, text, font, ink);
@@ -141,42 +148,4 @@ pub fn nav(ui: &mut Ui, icon: &str, text: &str, on: bool, dot: Option<Color32>) 
         ring(ui, &resp, r.shrink(3.0), 7.0);
     }
     resp.on_hover_cursor(CursorIcon::PointingHand)
-}
-
-pub fn choice(ui: &mut Ui, on: bool, text: &str) -> bool {
-    let words = ui.painter().layout_no_wrap(text.into(), theme::medium(14.5), Color32::PLACEHOLDER);
-    let (r, resp) = ui.allocate_exact_size(vec2(words.size().x + 24.0, 34.0), Sense::click());
-    resp.widget_info(|| WidgetInfo::selected(Role::RadioButton, ui.is_enabled(), on, text));
-    let (fill, ink) = match (on, resp.hovered()) {
-        (true, _) => (theme::ink(), theme::on_ink()),
-        (_, true) => (theme::calm(), theme::bright()),
-        _ => (Color32::TRANSPARENT, theme::soft()),
-    };
-    ui.painter().rect_filled(r, 10.0, fill);
-    ui.painter().galley(r.center() - words.size() / 2.0, words, ink);
-    ring(ui, &resp, r, 10.0);
-    resp.on_hover_cursor(CursorIcon::PointingHand).clicked()
-}
-
-pub fn icon_choice(ui: &mut Ui, on: bool, icon: &str, name: &str) -> bool {
-    let (r, resp) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::click());
-    resp.widget_info(|| WidgetInfo::selected(Role::RadioButton, ui.is_enabled(), on, name));
-    let hot = on || resp.hovered();
-    let (fill, ink) = if hot { (theme::calm(), theme::bright()) } else { (Color32::TRANSPARENT, theme::soft()) };
-    ui.painter().rect_filled(r, 10.0, fill);
-    ui.painter().text(r.center(), Align2::CENTER_CENTER, icon, theme::body(18.0), ink);
-    ring(ui, &resp, r, 10.0);
-    resp.on_hover_cursor(CursorIcon::PointingHand).on_hover_text(name).clicked()
-}
-
-pub fn switch(ui: &mut Ui, on: bool, name: &str) -> bool {
-    let (r, resp) = ui.allocate_exact_size(vec2(44.0, 26.0), Sense::click());
-    resp.widget_info(|| WidgetInfo::selected(Role::Switch, ui.is_enabled(), on, name));
-    let t = ui.ctx().animate_bool(resp.id, on);
-    let fill = if on { theme::gold() } else { theme::edge() };
-    ui.painter().rect_filled(r, 13.0, fill);
-    let x = egui::lerp(r.left() + 13.0..=r.right() - 13.0, t);
-    ui.painter().circle_filled(pos2(x, r.center().y), 9.5, Color32::WHITE);
-    ring(ui, &resp, r, 13.0);
-    resp.on_hover_cursor(CursorIcon::PointingHand).clicked()
 }

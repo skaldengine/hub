@@ -1,7 +1,7 @@
 use super::row::Row;
 use crate::{
     theme::{self, icons},
-    widgets,
+    widgets::{self, Cover},
 };
 use egui::{Align, CornerRadius, CursorIcon, Layout, Rect, Sense, Stroke, StrokeKind, Ui, UiBuilder, vec2};
 
@@ -17,8 +17,9 @@ pub fn show<T>(ui: &mut Ui, wide: f32, row: &Row, buttons: impl FnOnce(&mut Ui) 
     ui.painter().rect_filled(r, ROUND, theme::panel());
     let image = Rect::from_min_size(r.min, picture);
     let round = CornerRadius { nw: ROUND, ne: ROUND, sw: 0, se: 0 };
-    widgets::cover(ui, &row.picture, icons::GAME_CONTROLLER, image, round);
-    let line = if hot { theme::edge() } else { theme::line() };
+    let cover = Cover { id: click.id, picture: &row.picture, icon: icons::CUBE, hot };
+    widgets::cover(ui, &cover, image, round);
+    let line = widgets::edge(ui, click.id, hot);
     ui.painter().rect_stroke(r, ROUND, Stroke::new(1.0, line), StrokeKind::Inside);
 
     let at = image.left_bottom() + vec2(PAD, 11.0);

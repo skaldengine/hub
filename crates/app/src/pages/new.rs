@@ -1,6 +1,7 @@
 use crate::{
     Page, Window,
     form::Plan,
+    motion,
     pick::For,
     pictures::Source,
     theme::{self, icons},
@@ -65,9 +66,9 @@ fn group(w: &mut Window, ui: &mut Ui, title: &str, kinds: &[Kind], runs: bool) {
             let (title, about) = w.say.kind(&k.name, &k.about);
             let about = if runs { about.as_str() } else { w.say.t("new.not_here") };
             let picture = w.pictures.get(ui.ctx(), &Source::Kind(k.name.clone()), wide);
-            let (icon, on) = (icons::GAME_CONTROLLER, w.form.kind == k.name);
+            let (icon, on) = (icons::CUBE, w.form.kind == k.name);
             let tile = Tile { title: &title, about, warns: !runs, picture, icon, on };
-            if widgets::tile(ui, wide, &tile).clicked() {
+            if motion::item(ui, "kinds", &k.name, i, |ui| widgets::tile(ui, wide, &tile)).clicked() {
                 w.form.kind = k.name.clone();
                 w.form.chosen = true;
             }
@@ -153,7 +154,7 @@ fn versions(w: &mut Window, ui: &mut Ui) {
     widgets::label(ui, w.say.t("new.version"));
     let mut chosen = w.form.version.clone().unwrap_or_default();
     let shown = w.say.version(&chosen);
-    widgets::chooser(ui, "version", ui.available_width(), &shown, |ui| {
+    widgets::chooser(ui, w.say.t("new.version"), ui.available_width(), &shown, |ui| {
         for v in &w.data.versions.installed {
             ui.selectable_value(&mut chosen, v.id.clone(), w.say.version(&v.id));
         }

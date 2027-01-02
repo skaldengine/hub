@@ -49,7 +49,7 @@ impl Shot {
             self.calm = None;
             return self.began.elapsed() > LONGEST;
         }
-        self.calm.get_or_insert_with(Instant::now).elapsed() > Duration::from_millis(500)
+        self.calm.get_or_insert_with(Instant::now).elapsed() > Duration::from_millis(800)
     }
     fn open_dialog(&mut self) {
         let project = self.window.data.projects.as_ref().and_then(|p| p.first()).cloned();

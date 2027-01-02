@@ -32,25 +32,23 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
 
 fn looks(w: &mut Window, ui: &mut Ui) {
     setting(ui, w.say.t("settings.language"), "", |ui| {
-        for (lang, name) in [(Lang::En, "English"), (Lang::De, "Deutsch")] {
-            if widgets::choice(ui, w.say.0 == lang, name) {
-                w.set(ui.ctx(), Change { language: Some(lang), ..Change::default() });
-            }
+        let all = [(Lang::En, "English"), (Lang::De, "Deutsch")];
+        if let Some(lang) = widgets::choices(ui, "language", w.say.0, &all) {
+            w.set(ui.ctx(), Change { language: Some(lang), ..Change::default() });
         }
     });
     ui.separator();
     setting(ui, w.say.t("settings.appearance"), "", |ui| {
         let now = w.data.settings.appearance;
-        for (look, key) in [
-            (Appearance::System, "settings.system"),
-            (Appearance::Dark, "settings.dark"),
-            (Appearance::Light, "settings.light"),
-        ] {
-            if widgets::choice(ui, now == look, w.say.t(key)) {
-                w.look = None;
-                w.data.settings.appearance = look;
-                w.set(ui.ctx(), Change { appearance: Some(look), ..Change::default() });
-            }
+        let all = [
+            (Appearance::System, w.say.t("settings.system")),
+            (Appearance::Dark, w.say.t("settings.dark")),
+            (Appearance::Light, w.say.t("settings.light")),
+        ];
+        if let Some(look) = widgets::choices(ui, "appearance", now, &all) {
+            w.look = None;
+            w.data.settings.appearance = look;
+            w.set(ui.ctx(), Change { appearance: Some(look), ..Change::default() });
         }
     });
 }
@@ -69,7 +67,7 @@ fn versions(w: &mut Window, ui: &mut Ui) {
         let now = w.data.settings.version.clone().filter(|v| w.data.versions.have(v).is_some());
         let name = |v: &Option<String>| v.as_ref().map_or(w.say.t("settings.newest").into(), |v| w.say.version(v));
         let mut chosen = now.clone();
-        widgets::chooser(ui, "usual", 190.0, &name(&now), |ui| {
+        widgets::chooser(ui, title, 190.0, &name(&now), |ui| {
             let all = w.data.versions.installed.iter().map(|v| Some(v.id.clone()));
             for v in std::iter::once(None).chain(all) {
                 let words = name(&v);

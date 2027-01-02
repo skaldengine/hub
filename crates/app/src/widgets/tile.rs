@@ -1,8 +1,8 @@
 use super::{buttons::ring, lines};
-use crate::{pictures::Picture, theme};
+use crate::{motion, pictures::Picture, theme};
 use egui::{
-    Align2, Color32, CornerRadius, CursorIcon, Rect, Response, Role, Sense, Stroke, StrokeKind, Ui, Vec2, WidgetInfo,
-    pos2, vec2,
+    Align2, Color32, CornerRadius, CursorIcon, Id, Rect, Response, Role, Sense, Stroke, StrokeKind, Ui, Vec2,
+    WidgetInfo, pos2, vec2,
 };
 
 const ROUND: u8 = 14;
@@ -16,23 +16,37 @@ pub struct Tile<'a> {
     pub on: bool,
 }
 
-pub fn cover(ui: &Ui, picture: &Picture, icon: &str, r: Rect, round: impl Into<CornerRadius>) {
+pub struct Cover<'a> {
+    pub id: Id,
+    pub picture: &'a Picture,
+    pub icon: &'a str,
+    pub hot: bool,
+}
+
+pub fn cover(ui: &Ui, c: &Cover, r: Rect, round: impl Into<CornerRadius>) {
     let round = round.into();
+    let zoom = 1.0 + 0.05 * motion::mix(ui, c.id.with("zoom"), c.hot, 2.4);
+    let seen = motion::mix(ui, c.id.with("seen"), !matches!(c.picture, Picture::Coming), 2.2);
     ui.painter().rect_filled(r, round, theme::desk());
-    let Picture::Here(t) = picture else {
-        if matches!(picture, Picture::Coming) {
+    let Picture::Here(t) = c.picture else {
+        if matches!(c.picture, Picture::Coming) {
             return;
         }
         let font = theme::body((r.height() * 0.4).min(110.0));
-        ui.painter().text(r.center(), Align2::CENTER_CENTER, icon, font, theme::edge());
+        ui.painter().text(r.center(), Align2::CENTER_CENTER, c.icon, font, theme::edge().gamma_multiply(seen));
         return;
     };
     let size = t.resolution_vec2();
     let k = (r.width() / size.x).max(r.height() / size.y);
-    let part = r.size() / (size * k);
+    let part = r.size() / (size * k * zoom);
     let from = (Vec2::splat(1.0) - part) * 0.5;
     let uv = Rect::from_min_size(pos2(from.x, from.y), part);
-    ui.painter().add(egui::epaint::RectShape::filled(r, round, Color32::WHITE).with_texture(t.id(), uv));
+    ui.painter()
+        .add(egui::epaint::RectShape::filled(r, round, Color32::WHITE.gamma_multiply(seen)).with_texture(t.id(), uv));
+}
+
+pub fn edge(ui: &Ui, id: Id, hot: bool) -> Color32 {
+    theme::line().lerp_to_gamma(theme::edge(), motion::mix(ui, id.with("edge"), hot, 1.2))
 }
 
 pub fn tile(ui: &mut Ui, wide: f32, t: &Tile) -> Response {
@@ -52,12 +66,11 @@ pub fn tile(ui: &mut Ui, wide: f32, t: &Tile) -> Response {
     }
     ui.painter().rect_filled(r, ROUND, theme::panel());
     let image = Rect::from_min_size(r.min, picture);
-    cover(ui, &t.picture, t.icon, image, CornerRadius { nw: ROUND, ne: ROUND, sw: 0, se: 0 });
-    let (line, width) = match (t.on, resp.hovered()) {
-        (true, _) => (theme::gold(), 2.5),
-        (_, true) => (theme::edge(), 1.0),
-        _ => (theme::line(), 1.0),
-    };
+    let face = Cover { id: resp.id, picture: &t.picture, icon: t.icon, hot: resp.hovered() };
+    cover(ui, &face, image, CornerRadius { nw: ROUND, ne: ROUND, sw: 0, se: 0 });
+    let chosen = motion::mix(ui, resp.id.with("on"), t.on, 1.4);
+    let line = edge(ui, resp.id, resp.hovered()).lerp_to_gamma(theme::gold(), chosen);
+    let width = 1.0 + 1.5 * chosen;
     ui.painter().rect_stroke(r, ROUND, Stroke::new(width, line), StrokeKind::Inside);
     let at = image.left_bottom() + vec2(PAD, 11.0);
     let high = title.size().y;

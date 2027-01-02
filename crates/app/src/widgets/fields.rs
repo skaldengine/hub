@@ -1,5 +1,8 @@
 use super::buttons::ring;
-use crate::theme::{self, icons};
+use crate::{
+    motion,
+    theme::{self, icons},
+};
 use egui::{
     Align, Align2, ComboBox, CursorIcon, Frame, Layout, Popup, Rect, Response, Role, Sense, Stroke, StrokeKind,
     TextEdit, Ui, UiBuilder, WidgetInfo, style::WidgetVisuals, vec2,
@@ -35,9 +38,8 @@ pub fn field(ui: &mut Ui, sign: Option<&str>, words: &mut String, hint: &str, na
 pub fn entry(ui: &mut Ui, sign: &str, words: &str) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 36.0), Sense::click());
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), words));
-    if resp.hovered() {
-        ui.painter().rect_filled(r, 9.0, theme::quiet());
-    }
+    let hot = motion::mix(ui, resp.id.with("hot"), resp.hovered(), 0.7);
+    ui.painter().rect_filled(r, 9.0, theme::quiet().gamma_multiply(hot));
     let at = r.left_center();
     let middle = Align2::LEFT_CENTER;
     ui.painter().text(at + vec2(12.0, 0.0), middle, sign, theme::body(17.5), theme::soft());
@@ -50,11 +52,12 @@ pub fn entry(ui: &mut Ui, sign: &str, words: &str) -> bool {
     pressed
 }
 
-pub fn chooser(ui: &mut Ui, id: &str, wide: f32, shown: &str, add: impl FnOnce(&mut Ui)) {
+pub fn chooser(ui: &mut Ui, name: &str, wide: f32, shown: &str, add: impl FnOnce(&mut Ui)) {
     let arrow = |ui: &Ui, r: Rect, _: &WidgetVisuals, _: bool| {
         ui.painter().text(r.center(), Align2::CENTER_CENTER, icons::CARET_DOWN, theme::body(15.0), theme::bright());
     };
-    ComboBox::from_id_salt(id).width(wide).icon(arrow).selected_text(shown).show_ui(ui, add);
+    let chosen = ComboBox::from_id_salt(name).width(wide).icon(arrow).selected_text(shown).show_ui(ui, add);
+    ui.ctx().accesskit_node_builder(chosen.response.id, |node| node.set_label(name));
 }
 
 pub fn menu(button: &Response, add: impl FnOnce(&mut Ui)) {

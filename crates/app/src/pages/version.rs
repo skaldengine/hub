@@ -1,18 +1,19 @@
 use super::versions::limit;
 use crate::{
-    Dialog, Window,
+    Dialog, Window, motion,
     notices::reveal,
     pick::For,
     say::capital,
     theme::{self, icons, logo},
     widgets::{self, Act, Look},
 };
-use egui::{Align, CursorIcon, Layout, Rect, Sense, Ui, UiBuilder, vec2};
+use egui::{Align, CursorIcon, Id, Layout, Rect, Sense, Ui, UiBuilder, vec2};
 use skald_hub_core::{
     Change, Command,
     projects::Project,
     versions::{Installed, parts},
 };
+use std::f32::consts::PI;
 
 const SIDE: f32 = 46.0;
 
@@ -46,7 +47,6 @@ pub fn coming(w: &mut Window, ui: &mut Ui, id: &str) {
             });
         });
     });
-    ui.add_space(4.0);
 }
 
 pub fn show(w: &mut Window, ui: &mut Ui, v: &Installed) {
@@ -62,13 +62,12 @@ pub fn show(w: &mut Window, ui: &mut Ui, v: &Installed) {
                 job.stop();
             }
         }
-        if open {
+        motion::unfold(ui, ("details", &v.id), open, |ui| {
             ui.add_space(6.0);
             ui.separator();
             details(w, ui, v, job.is_some());
-        }
+        });
     });
-    ui.add_space(4.0);
 }
 
 fn users<'a>(w: &'a Window, v: &Installed) -> Vec<&'a Project> {
@@ -96,9 +95,9 @@ fn head(w: &mut Window, ui: &mut Ui, v: &Installed, open: bool, busy: bool) -> b
     let right = Rect::from_min_max(r.min + vec2(r.width() * 0.45, 0.0), r.max);
     let mut right = ui.new_child(UiBuilder::new().max_rect(right).layout(Layout::right_to_left(Align::Center)));
     more(w, &mut right, v, busy);
-    let sign = if open { icons::CARET_UP } else { icons::CARET_DOWN };
     let name = format!("{}: {}", w.say.version(&v.id), w.say.t("versions.details"));
-    let pressed = widgets::icon_button(&mut right, sign, &name).clicked();
+    let half = motion::mix(&right, Id::unique(("caret", &v.id)), open, 1.9) * PI;
+    let pressed = widgets::turned_button(&mut right, icons::CARET_DOWN, &name, |_| half).clicked();
     if v.newer && !busy {
         let words = w.say.t("versions.update");
         if widgets::button(&mut right, Look::Main, Some(icons::ARROW_CIRCLE_UP), words).clicked() {

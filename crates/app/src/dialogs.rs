@@ -3,7 +3,7 @@ mod news;
 mod versions;
 
 use crate::{
-    Data, Window, theme,
+    Data, Window, motion, theme,
     widgets::{self, Look},
 };
 use egui::{Align, Context, Frame, Id, Layout, Modal, Ui, vec2};
@@ -36,8 +36,9 @@ pub fn show(w: &mut Window, ctx: &Context) {
     let Some(mut dialog) = w.dialog.take() else { return };
     let frame = Frame::new().fill(theme::panel()).corner_radius(18).shadow(ctx.global_style().visuals.window_shadow);
     let frame = frame.inner_margin(26);
-    let modal = Modal::new(Id::unique("dialog")).frame(frame).backdrop_color(theme::veil());
-    let shown = modal.show(ctx, |ui| {
+    let modal = Modal::new(Id::unique("dialog")).frame(Frame::NONE).backdrop_color(theme::veil());
+    let name = ("dialog", std::mem::discriminant(&dialog));
+    let mut inside = |ui: &mut Ui| {
         ui.set_width(if matches!(dialog, Dialog::Notes(_)) { 640.0 } else { 460.0 });
         match &mut dialog {
             Dialog::Remove(v) => versions::remove(w, ui, v),
@@ -47,7 +48,8 @@ pub fn show(w: &mut Window, ctx: &Context) {
             Dialog::Restore(p, b) => backups::restore(w, ui, p, b),
             Dialog::Clean(old) => versions::clean(w, ui, old),
         }
-    });
+    };
+    let shown = modal.show(ctx, |ui| motion::lift(ui, name, 22.0, |ui| frame.show(ui, &mut inside).inner));
     if !shown.inner && !shown.should_close() && w.dialog.is_none() {
         w.dialog = Some(dialog);
     }

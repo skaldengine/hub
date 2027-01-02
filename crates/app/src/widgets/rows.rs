@@ -2,7 +2,10 @@ use super::{
     buttons::{icon_button, ring},
     cut, paragraph, text,
 };
-use crate::theme::{self, icons};
+use crate::{
+    motion,
+    theme::{self, icons},
+};
 use egui::{
     Align2, Color32, CursorIcon, Frame, Label, Margin, Rect, RichText, Role, Sense, Stroke, StrokeKind, Ui, UiBuilder,
     WidgetInfo, vec2,
@@ -58,17 +61,19 @@ pub fn part(ui: &mut Ui, name: &str, right: &str, on: Option<bool>) -> bool {
     let ticked = on.unwrap_or(true);
     let may = on.is_some() && ui.is_enabled();
     resp.widget_info(|| WidgetInfo::selected(Role::CheckBox, may, ticked, name));
-    if on.is_some() && resp.hovered() {
-        ui.painter().rect_filled(r.expand2(vec2(8.0, 0.0)), 9.0, theme::quiet());
-    }
+    let hot = motion::mix(ui, resp.id.with("hot"), on.is_some() && resp.hovered(), 1.0);
+    ui.painter().rect_filled(r.expand2(vec2(8.0, 0.0)), 9.0, theme::quiet().gamma_multiply(hot));
     let tick = Rect::from_center_size(r.left_center() + vec2(10.0, 0.0), vec2(20.0, 20.0));
-    if ticked {
-        let (fill, ink) = if on.is_some() { (theme::gold(), theme::night()) } else { (theme::calm(), theme::soft()) };
-        ui.painter().rect_filled(tick, 6.0, fill);
-        ui.painter().text(tick.center(), Align2::CENTER_CENTER, icons::CHECK, theme::bold(13.0), ink);
-    } else {
+    let t = motion::mix(ui, resp.id.with("tick"), ticked, 1.5);
+    let (fill, ink) = if on.is_some() { (theme::gold(), theme::night()) } else { (theme::calm(), theme::soft()) };
+    if t < 1.0 {
         let line = Stroke::new(1.5, theme::edge());
         ui.painter().rect(tick, 6.0, Color32::TRANSPARENT, line, StrokeKind::Inside);
+    }
+    if t > 0.0 {
+        ui.painter().rect_filled(tick.shrink(6.0 * (1.0 - t)), 6.0, fill.gamma_multiply(t));
+        let font = theme::bold(13.0);
+        ui.painter().text(tick.center(), Align2::CENTER_CENTER, icons::CHECK, font, ink.gamma_multiply(t));
     }
     let right = cut(ui, right, theme::body(13.5), theme::soft(), 120.0);
     let wide = right.size().x;
@@ -105,13 +110,10 @@ pub fn pick(ui: &mut Ui, p: &Pick) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 50.0), sense);
     resp.widget_info(|| WidgetInfo::selected(Role::RadioButton, p.may, p.on, p.title));
     ui.ctx().accesskit_node_builder(resp.id, |node| node.set_description(format!("{}, {}", p.about, p.right)));
-    if p.on || p.may && resp.hovered() {
-        ui.painter().rect_filled(r, 10.0, theme::quiet());
-    }
-    if p.on {
-        let bar = Rect::from_min_size(r.min + vec2(0.0, 15.0), vec2(3.0, 20.0));
-        ui.painter().rect_filled(bar, 1.5, theme::gold());
-    }
+    let hot = motion::mix(ui, resp.id.with("hot"), p.may && resp.hovered(), 1.0);
+    let chosen = motion::mix(ui, resp.id.with("on"), p.on, 1.4);
+    let fill = theme::quiet().gamma_multiply(0.7 * hot).lerp_to_gamma(theme::calm(), chosen);
+    ui.painter().rect_filled(r, 10.0, fill);
     let ink = if p.good { theme::good() } else { theme::soft() };
     let right = cut(ui, p.right, theme::medium(13.5), ink, r.width() * 0.45);
     let wide = right.size().x;

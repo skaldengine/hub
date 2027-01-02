@@ -28,7 +28,8 @@ pub fn show(w: &mut Window, ui: &mut Ui, p: &Project) -> bool {
         Some([]) => drop(widgets::text(ui, w.say.t("backup.none"), theme::bright())),
         Some(all) => {
             let high = (ui.ctx().content_rect().height() - 330.0).clamp(120.0, 320.0);
-            ScrollArea::vertical().id_salt("backups").max_height(high).show(ui, |ui| {
+            let area = ScrollArea::vertical().id_salt("backups").max_height(high).min_scrolled_height(high);
+            area.show(ui, |ui| {
                 chosen = all.iter().filter(|b| one(w, ui, b)).last().cloned();
             });
         }

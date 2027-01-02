@@ -22,6 +22,7 @@ pub fn show(w: &mut Window, ui: &mut Ui, id: &str) -> bool {
     match release.as_ref().and_then(|r| r.text.as_deref()) {
         Some(text) => {
             let area = ScrollArea::vertical().id_salt(("notes", id)).max_height(high).auto_shrink([false, true]);
+            let area = area.min_scrolled_height(high);
             area.show(ui, |ui| {
                 ui.set_width(ui.available_width() - 14.0);
                 notes::show(ui, text);

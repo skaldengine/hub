@@ -11,7 +11,7 @@ use egui::{
     WidgetInfo, emath::GuiRounding, pos2, vec2,
 };
 
-pub use system::{install, may_be_own};
+pub use system::{install, may_be_own, moves};
 
 pub const HIGH: f32 = 36.0;
 const LOGO: f32 = 60.0;

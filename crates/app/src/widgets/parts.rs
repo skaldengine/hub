@@ -1,5 +1,5 @@
 use super::buttons;
-use crate::{say::Say, theme};
+use crate::{motion, say::Say, theme};
 use egui::{
     Align, Color32, CursorIcon, FontId, Galley, Label, Layout, Rect, Response, RichText, Role, Sense, Ui, WidgetInfo,
     text::{LayoutJob, TextWrapping},
@@ -34,7 +34,8 @@ pub fn chip(ui: &mut Ui, words: &str, tip: &str) -> Response {
     let words = ui.painter().layout_no_wrap(words.into(), theme::medium(12.5), theme::amber());
     let (r, resp) = ui.allocate_exact_size(words.size() + vec2(18.0, 8.0), Sense::click());
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), tip));
-    let fill = theme::gold().gamma_multiply(if resp.hovered() { 0.34 } else { 0.18 });
+    let hot = motion::mix(ui, resp.id.with("hot"), resp.hovered(), 1.0);
+    let fill = theme::gold().gamma_multiply(0.18 + 0.16 * hot);
     ui.painter().rect_filled(r, r.height() / 2.0, fill);
     ui.painter().galley(r.min + vec2(9.0, 4.0), words, theme::amber());
     buttons::ring(ui, &resp, r, r.height() / 2.0);
@@ -53,10 +54,10 @@ pub fn fact(ui: &mut Ui, name: &str, value: &str) {
 }
 
 pub fn bar(ui: &mut Ui, share: Option<f32>, high: f32) {
-    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), high), Sense::hover());
+    let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), high), Sense::hover());
     ui.painter().rect_filled(r, high / 2.0, theme::calm());
     let (from, to) = match share {
-        Some(s) => (0.0, s.max(0.012)),
+        Some(s) => (0.0, motion::near(ui.ctx(), resp.id, s.max(0.012))),
         None => {
             let t = (ui.input(|i| i.time) * 0.7).fract() as f32 * 1.3;
             ((t - 0.3).max(0.0), t.min(1.0))

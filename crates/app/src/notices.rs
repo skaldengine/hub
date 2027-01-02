@@ -1,5 +1,5 @@
 use crate::{
-    Dialog, Window,
+    Dialog, Window, motion,
     say::Say,
     side,
     theme::{self, icons},
@@ -38,6 +38,8 @@ pub struct Notice {
     pub until: Option<f64>,
 }
 
+const LEAVE: f64 = 0.25;
+
 #[derive(Default)]
 pub struct Notices(Vec<Notice>);
 
@@ -64,7 +66,7 @@ pub fn show(w: &mut Window, ctx: &Context) {
     let now = ctx.input(|i| i.time);
     w.notices.0.retain(|n| n.until.is_none_or(|t| t > now));
     if let Some(next) = w.notices.0.iter().filter_map(|n| n.until).min_by(f64::total_cmp) {
-        ctx.request_repaint_after(std::time::Duration::from_secs_f64((next - now).max(0.05)));
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64((next - now - LEAVE).max(0.016)));
     }
     if w.notices.0.is_empty() {
         return;
@@ -90,10 +92,13 @@ fn sheet<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 
 fn draw(w: &mut Window, ui: &mut Ui) {
     let (mut close, mut act) = (None, None);
+    let now = ui.input(|i| i.time);
     for (i, n) in w.notices.0.iter().enumerate() {
         let (sign, color) =
             if n.good { (icons::CHECK_CIRCLE, theme::good()) } else { (icons::WARNING_CIRCLE, theme::bad()) };
-        sheet(ui, |ui| {
+        let end = n.until.map_or(1.0, |t| ((t - now) / LEAVE).clamp(0.0, 1.0) as f32);
+        let mut inside = |ui: &mut Ui| {
+            ui.multiply_opacity(end);
             let size = vec2(ui.available_width(), high(ui, w.say, n));
             ui.allocate_ui_with_layout(size, Layout::right_to_left(Align::Center), |ui| {
                 if widgets::icon_button(ui, icons::X, w.say.t("app.close")).clicked() {
@@ -111,7 +116,8 @@ fn draw(w: &mut Window, ui: &mut Ui) {
                 });
             });
             act = act.take().or_else(|| buttons(w.say, ui, &n.acts));
-        });
+        };
+        motion::rise(ui, ("notice", &n.text), 26.0, |ui| sheet(ui, &mut inside));
     }
     if let Some(i) = close {
         w.notices.0.remove(i);

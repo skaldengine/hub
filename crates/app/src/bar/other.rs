@@ -10,6 +10,10 @@ pub fn may_be_own() -> bool {
     ["XDG_CURRENT_DESKTOP", "WAYLAND_DISPLAY"].iter().any(|n| std::env::var_os(n).is_some_and(|v| !v.is_empty()))
 }
 
+pub fn moves() -> bool {
+    true
+}
+
 pub fn install(_: &eframe::CreationContext) {}
 
 pub fn large_button() -> (bool, bool) {

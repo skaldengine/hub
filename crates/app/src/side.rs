@@ -1,9 +1,9 @@
 use crate::{
-    Page, Window,
+    Page, Window, motion,
     theme::{self, icons, logo},
     widgets::{self, Look},
 };
-use egui::{Align, Color32, Layout, Rect, Sense, Ui, vec2};
+use egui::{Align, Color32, Id, Layout, Rect, Sense, Shape, Ui, epaint::RectShape, vec2};
 use skald_hub_core::{Command, card::Verdict};
 
 pub const WIDE: f32 = 224.0;
@@ -14,30 +14,38 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
     logo::paint(ui, Rect::from_min_size(r.min + vec2(8.0, 3.0), vec2(LOGO * logo::WIDE, LOGO)));
     ui.add_space(18.0);
     ui.spacing_mut().item_spacing.y = 4.0;
+    let under = ui.painter().add(Shape::Noop);
+    let mut chosen = None;
     for (page, icon, key) in [
-        (Page::Projects, icons::GAME_CONTROLLER, "app.projects"),
+        (Page::Projects, icons::CUBE, "app.projects"),
         (Page::Versions, icons::STACK, "app.versions"),
         (Page::Pc, icons::DESKTOP, "app.pc"),
     ] {
-        entry(w, ui, page, icon, key);
+        chosen = entry(w, ui, page, icon, key).or(chosen);
     }
     ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-        entry(w, ui, Page::Settings, icons::GEAR_SIX, "app.settings");
+        chosen = entry(w, ui, Page::Settings, icons::GEAR_SIX, "app.settings").or(chosen);
         update(w, ui);
         job(w, ui);
     });
+    if let Some((page, r)) = chosen {
+        let at = motion::glide(ui.ctx(), Id::unique("chosen page"), page, r);
+        ui.painter().set(under, RectShape::filled(at, 10.0, theme::panel()));
+    }
 }
 
-fn entry(w: &mut Window, ui: &mut Ui, page: Page, icon: &str, key: &str) {
+fn entry(w: &mut Window, ui: &mut Ui, page: Page, icon: &str, key: &str) -> Option<(Page, Rect)> {
     let on = w.page == page || matches!((page, w.page), (Page::Projects, Page::New) | (Page::Versions, Page::Install));
     let dot = match (&w.data.report, page) {
         (Some(Ok(r)), Page::Pc) => Some(verdict_color(r.verdict)),
         (_, Page::Versions) if w.data.fresh().is_some() => Some(theme::gold()),
         _ => None,
     };
-    if widgets::nav(ui, icon, w.say.t(key), on, dot).clicked() {
+    let resp = widgets::nav(ui, icon, w.say.t(key), on, dot);
+    if resp.clicked() {
         w.go(page);
     }
+    on.then_some((page, resp.rect))
 }
 
 pub fn verdict_color(v: Verdict) -> Color32 {

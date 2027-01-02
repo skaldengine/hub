@@ -1,7 +1,7 @@
 use crate::{
     pictures::Picture,
     theme::{self, icons},
-    widgets,
+    widgets::{self, Cover},
 };
 use egui::{Align, CursorIcon, Layout, Rect, Sense, Stroke, StrokeKind, Ui, UiBuilder, vec2};
 
@@ -22,11 +22,12 @@ pub fn show<T>(ui: &mut Ui, row: &Row, buttons: impl FnOnce(&mut Ui) -> Option<T
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::empty());
     let click = ui.interact(r, resp.id.with("row"), Sense::CLICK);
     let hot = row.opens && click.hovered();
-    let line = if hot { theme::edge() } else { theme::line() };
+    let line = widgets::edge(ui, click.id, hot);
     ui.painter().rect(r, ROUND, theme::panel(), Stroke::new(1.0, line), StrokeKind::Inside);
     let high = HIGH - 2.0 * PAD;
     let picture = Rect::from_min_size(r.min + vec2(PAD, PAD), vec2((high * 16.0 / 9.0).round(), high));
-    widgets::cover(ui, &row.picture, icons::GAME_CONTROLLER, picture, 8.0);
+    let cover = Cover { id: click.id, picture: &row.picture, icon: icons::CUBE, hot };
+    widgets::cover(ui, &cover, picture, 8.0);
 
     let right = Rect::from_min_max(r.min + vec2(r.width() * 0.4, 0.0), r.max - vec2(14.0, 0.0));
     let builder = UiBuilder::new().max_rect(right).layout(Layout::right_to_left(Align::Center));

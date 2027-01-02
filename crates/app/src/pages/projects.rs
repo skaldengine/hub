@@ -2,6 +2,7 @@ use super::{row, tile, welcome};
 use crate::{
     Page, Window,
     actions::{State, Want, wish},
+    motion,
     pick::For,
     pictures::Source,
     theme::{self, icons},
@@ -49,11 +50,13 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
         widgets::text(ui, w.say.f("projects.none_found", &[("text", &w.search.trim())]), theme::soft());
     }
     if w.data.settings.tiles {
-        widgets::grid(ui, TILE, GAP, shown.len(), |ui, wide, i| one(w, ui, shown[i], Some(wide)));
+        widgets::grid(ui, TILE, GAP, shown.len(), |ui, wide, i| {
+            motion::item(ui, "tiles", &shown[i].path, i, |ui| one(w, ui, shown[i], Some(wide)));
+        });
         return;
     }
-    for p in shown {
-        one(w, ui, p, None);
+    for (i, p) in shown.into_iter().enumerate() {
+        motion::item(ui, "rows", &p.path, i, |ui| one(w, ui, p, None));
         ui.add_space(4.0);
     }
 }
@@ -63,16 +66,15 @@ fn order(w: &mut Window, ui: &mut Ui) {
     ui.allocate_ui_with_layout(size, Layout::right_to_left(Align::Center), |ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
         let (tiles, by_name) = (w.data.settings.tiles, w.data.settings.by_name);
-        for (sign, key, on) in [(icons::SQUARES_FOUR, "projects.tiles", true), (icons::ROWS, "projects.rows", false)] {
-            if widgets::icon_choice(ui, tiles == on, sign, w.say.t(key)) {
-                w.remember(|s| s.tiles = on);
-            }
+        let all =
+            [(true, icons::SQUARES_FOUR, w.say.t("projects.tiles")), (false, icons::ROWS, w.say.t("projects.rows"))];
+        if let Some(on) = widgets::icon_choices(ui, "tiles", tiles, &all) {
+            w.remember(|s| s.tiles = on);
         }
         ui.add_space(12.0);
-        for (key, on) in [("projects.by_name", true), ("projects.by_time", false)] {
-            if widgets::choice(ui, by_name == on, w.say.t(key)) {
-                w.remember(|s| s.by_name = on);
-            }
+        let all = [(true, w.say.t("projects.by_name")), (false, w.say.t("projects.by_time"))];
+        if let Some(on) = widgets::choices(ui, "sort", by_name, &all) {
+            w.remember(|s| s.by_name = on);
         }
         ui.add_space(12.0);
         ui.with_layout(Layout::left_to_right(Align::Center), |ui| {

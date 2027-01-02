@@ -29,7 +29,7 @@ use std::{
     sync::{Arc, mpsc::Receiver},
 };
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug, ValueEnum)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, ValueEnum)]
 pub enum Page {
     Projects,
     New,

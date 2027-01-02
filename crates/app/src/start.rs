@@ -1,5 +1,5 @@
 use crate::{
-    Page, Window, bar,
+    Page, Window, bar, film, motion,
     shot::Shot,
     size::{self, Size},
     theme::{self, logo},
@@ -42,6 +42,10 @@ struct Args {
     down: Option<f32>,
     #[arg(long, hide = true, value_parser = two)]
     press: Option<[f32; 2]>,
+    #[arg(long, hide = true, value_name = "FOLDER")]
+    film: Option<PathBuf>,
+    #[arg(long, hide = true, requires = "film")]
+    steps: Option<String>,
     #[arg(long, hide = true)]
     also: Option<String>,
 }
@@ -77,7 +81,7 @@ pub fn start() -> ExitCode {
 
 fn say(words: &str) -> ExitCode {
     eprintln!("Error: {words}");
-    let quiet = std::env::args().any(|a| a == "--shot");
+    let quiet = std::env::args().any(|a| a == "--shot" || a == "--film");
     if !quiet {
         let dialog = rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("Skald Hub");
         dialog.set_description(words).show();
@@ -86,9 +90,9 @@ fn say(words: &str) -> ExitCode {
 }
 
 fn run(args: Args, hub: Hub) -> eframe::Result {
-    let own_bar = args.shot.is_some() || bar::may_be_own();
+    let hidden = args.shot.is_some() || args.film.is_some();
+    let own_bar = hidden || bar::may_be_own();
     let size = Size::read(&hub);
-    let hidden = args.shot.is_some();
     let view = ViewportBuilder::default()
         .with_title("Skald Hub")
         .with_app_id("skald-hub")
@@ -101,6 +105,7 @@ fn run(args: Args, hub: Hub) -> eframe::Result {
     let options = NativeOptions { viewport: view, renderer: Renderer::Glow, centered: !hidden, ..Default::default() };
     let make = move |c: &eframe::CreationContext| -> Result<Box<dyn eframe::App>, _> {
         theme::apply(&c.egui_ctx);
+        motion::obey(&c.egui_ctx, hidden || bar::moves());
         let mut window = Window::new(hub);
         (window.own_bar, window.look) = (own_bar, args.look);
         if own_bar {
@@ -114,6 +119,10 @@ fn run(args: Args, hub: Hub) -> eframe::Result {
         }
         if let Some(also) = &args.also {
             window.start(&c.egui_ctx, Line::try_parse_from(also.split_whitespace())?.command);
+        }
+        if let Some(folder) = args.film {
+            let steps = film::steps(args.steps.as_deref().unwrap_or("60"))?;
+            return Ok(Box::new(film::Film::new(window, folder, &steps)));
         }
         let after = args.after.map(Duration::from_millis);
         Ok(match args.shot {

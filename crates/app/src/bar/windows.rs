@@ -42,6 +42,12 @@ pub fn may_be_own() -> bool {
     true
 }
 
+pub fn moves() -> bool {
+    let mut on: i32 = 1;
+    let asked = unsafe { SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, (&raw mut on).cast(), 0) };
+    asked == 0 || on != 0
+}
+
 pub fn install(c: &eframe::CreationContext) {
     WINDOW.set(c.egui_ctx.clone()).ok();
     if let Ok(RawWindowHandle::Win32(h)) = c.window_handle().map(|h| h.as_raw()) {

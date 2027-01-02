@@ -1,13 +1,13 @@
 use super::{storage, version};
 use crate::{
-    Window,
+    Window, motion,
     notices::reveal,
     pick::For,
     say::capital,
     theme::{self, icons},
     widgets::{self, Look},
 };
-use egui::{Align, Color32, Layout, Ui, vec2};
+use egui::{Align, Color32, Layout, Response, Ui, vec2};
 use skald_hub_core::{
     Command,
     card::{Able, Verdict},
@@ -24,9 +24,10 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
             false => widgets::button(ui, Look::Plain, Some(icons::FOLDER_PLUS), words),
         };
         link = add.on_hover_text(w.say.t("versions.link_tip")).clicked();
-        if w.work.find(|c| matches!(c, Command::List { .. })).is_some() {
-            ui.spinner();
-        } else if widgets::icon_button(ui, icons::ARROW_CLOCKWISE, w.say.t("versions.refresh")).clicked() {
+        let asking = w.work.find(|c| matches!(c, Command::List { .. })).is_some();
+        let (ctx, words) = (ui.ctx().clone(), w.say.t("versions.refresh"));
+        let angle = |r: &Response| motion::turning(&ctx, r.id, asking);
+        if widgets::turned_button(ui, icons::ARROW_CLOCKWISE, words, angle).clicked() && !asking {
             w.look_again(ui.ctx());
         }
     });
@@ -38,19 +39,22 @@ pub fn show(w: &mut Window, ui: &mut Ui) {
     }
     offline(w, ui);
     let coming: Vec<String> = w.work.installs().filter(|id| w.data.versions.have(id).is_none()).collect();
-    for id in &coming {
-        version::coming(w, ui, id);
+    for (i, id) in coming.iter().enumerate() {
+        motion::item(ui, "versions", id, i, |ui| version::coming(w, ui, id));
+        ui.add_space(4.0);
     }
+    let slot = coming.len() + usize::from(w.data.fresh().is_some());
     fresh(w, ui);
     let all = w.data.versions.installed.clone();
     if all.is_empty() && coming.is_empty() {
         empty(w, ui);
     }
-    for v in &all {
-        version::show(w, ui, v);
+    for (i, v) in all.iter().enumerate() {
+        motion::item(ui, "versions", &v.id, slot + i, |ui| version::show(w, ui, v));
+        ui.add_space(4.0);
     }
     away(w, ui);
-    storage::show(w, ui);
+    motion::item(ui, "versions", "storage", slot + all.len(), |ui| storage::show(w, ui));
 }
 
 pub fn offline(w: &Window, ui: &mut Ui) {
