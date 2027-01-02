@@ -6,20 +6,34 @@
 |---|---|
 | `skald-hub list` | Installed versions and those that can be downloaded. `--refresh` asks GitHub now, otherwise an answer of the last ten minutes is good enough |
 | `skald-hub install [VERSION]` | Downloads, checks and installs a version: `0.2.1`, `latest` (the default) or `nightly`. The same command continues a download that was interrupted |
+| `skald-hub install … --parts PARTS` | Which programs for servers belong to it: `server-linux-x86_64`, `server-linux-aarch64`, `server-windows-x86_64`, separated by commas, or `none`. Without it you get what the package holds |
+| `skald-hub install … --in FOLDER` | Puts the version into another folder, for example on another drive |
+| `skald-hub part VERSION PART [--remove]` | Loads one of these programs later, or removes it |
+| `skald-hub repair VERSION` | Compares every file with what was installed. If one is wrong or missing, the version is loaded again. `wrong` names the files |
+| `skald-hub move VERSION FOLDER` | Moves a version into another folder, also onto another drive |
+| `skald-hub discard VERSION` | Deletes what was loaded of a version whose download did not end |
+| `skald-hub link FOLDER` | Puts a Skald on the list that the Hub did not install, for example one you built yourself. The Hub never changes or deletes it. A folder that holds versions of the Hub, for example from an old drive, works too |
+| `skald-hub unlink FOLDER` | Takes such a folder off the list |
+| `skald-hub terminal [PROJECT] [--version VERSION]` | Opens a terminal in the folder of a project, in which `skald` is the version of this project |
+| `skald-hub storage` | How much room versions, downloads and backups take, and how much is free |
 | `skald-hub remove VERSION` | Removes a version. It refuses while the version is running |
 | `skald-hub kinds [--version VERSION]` | The templates that a version offers |
-| `skald-hub new NAME [--kind KIND] [--in FOLDER] [--version VERSION] [--open]` | A new project from a template |
+| `skald-hub new NAME [--title TITLE] [--kind KIND] [--in FOLDER] [--version VERSION] [--open]` | A new project from a template. `NAME` is the folder, `TITLE` what the game is called |
 | `skald-hub projects` | The list of projects |
 | `skald-hub add FOLDER` | Puts a project on the list |
 | `skald-hub forget PROJECT` | Takes a project off the list. Its folder stays |
 | `skald-hub open PROJECT` | Opens a project in the editor, with its own version, and waits until the window is there. If the editor ends before that, the error says how and with which last words of its log. In Linux, where the window cannot be seen, it waits five seconds |
 | `skald-hub use PROJECT VERSION` | Gives a project another version, after a backup. Old games are brought up to date, and on the way back to an older version they become what they were. `converted` says whether files of the game changed for it |
+| `skald-hub use PROJECT VERSION --dry` | Only lists the files of the game that would change, in `changes` |
 | `skald-hub backup PROJECT` | Packs a project into a ZIP file |
+| `skald-hub backups PROJECT` | The backups of a project, the newest first, each with the version it was made with |
+| `skald-hub restore PROJECT [BACKUP]` | Brings a project back to a backup, the newest if none is named. What is in the folder now is backed up first, and `before` names that file. Works for a project whose folder is gone too |
+| `skald-hub clean [--dry]` | Removes versions that no project on the list uses, except the newest and the nightly, and what is left of downloads. `--dry` only lists them |
 | `skald-hub doctor` | Says whether this computer can run Skald, 2D and 3D apart, and with which version |
 | `skald-hub update [--check]` | Updates the Hub itself |
-| `skald-hub settings [--language en\|de] [--appearance system\|light\|dark] [--projects FOLDER] [--check-updates true\|false]` | Shows the settings, or changes them |
+| `skald-hub settings [--language en\|de] [--appearance system\|light\|dark] [--projects FOLDER] [--versions FOLDER] [--version VERSION\|newest] [--check-updates true\|false] [--fresh-nightly true\|false]` | Shows the settings, or changes them. `--versions` is where new versions go, `--version` the one for new projects, `--fresh-nightly` updates an installed nightly when the window opens |
 
-A project in the answers has a key `2d`: `true`, `false`, or `null` if its first scene could not be read. `version` is the one it opens with.
+A project in the answers has a key `2d`: `true`, `false`, or `null` if its first scene could not be read. `version` is the one it opens with, `kind` the template it was made from, if that is known, and `open` says whether an editor has it open right now.
 
 `PROJECT` is a folder or the title of a project on the list. `skald-hub COMMAND --help` explains every argument.
 

@@ -61,11 +61,42 @@ pub fn write_engine(project: &Path, version: &str) -> Result<()> {
     files::write(&file, doc.to_string().as_bytes())
 }
 
+pub fn write_title(project: &Path, title: &str) -> Result<()> {
+    let file = project.join("game.toml");
+    let text = fs::read_to_string(&file).at(&file)?;
+    let Ok(mut doc) = text.parse::<DocumentMut>() else {
+        return Err(Fail::new("bad_game").with("path", file.display()));
+    };
+    let old = doc.get("title").and_then(|i| i.as_value()).cloned();
+    if old.as_ref().and_then(|o| o.as_str()) == Some(title) {
+        return Ok(());
+    }
+    let mut new = value(title);
+    if let (Some(v), Some(old)) = (new.as_value_mut(), old) {
+        *v.decor_mut() = old.decor().clone();
+    }
+    doc["title"] = new;
+    files::write(&file, doc.to_string().as_bytes())
+}
+
+fn root(project: &Path) -> &Path {
+    let shelf = project.parent().filter(|p| p.ends_with("games") || p.ends_with("examples")).and_then(Path::parent);
+    shelf.filter(|s| s.join("skald.toml").is_file()).unwrap_or(project)
+}
+
+pub fn editor(project: &Path) -> Option<u32> {
+    let text = fs::read(root(project).join("cache/dev.json")).ok()?;
+    let told: serde_json::Value = serde_json::from_slice(&text).ok()?;
+    let name = project.file_name()?.to_string_lossy();
+    let here = told["by"] == "editor" && told["game"].as_str().is_none_or(|g| g == name);
+    let process = told["pid"].as_u64().filter(|_| here)? as u32;
+    crate::busy::alive(process).then_some(process)
+}
+
 pub fn picture(project: &Path) -> Option<PathBuf> {
     let name = project.file_name()?;
-    let shelf = project.parent().filter(|p| p.ends_with("games") || p.ends_with("examples")).and_then(Path::parent);
-    let root = shelf.filter(|s| s.join("skald.toml").is_file()).unwrap_or(project);
-    let taken = fs::read_dir(root.join("cache/editor").join(name).join("scenes")).into_iter().flatten().flatten();
+    let taken =
+        fs::read_dir(root(project).join("cache/editor").join(name).join("scenes")).into_iter().flatten().flatten();
     let taken = taken.map(|f| f.path()).filter(|p| p.extension().is_some_and(|e| e == "png"));
     let newest = taken.max_by_key(|p| fs::metadata(p).and_then(|m| m.modified()).ok());
     newest.or_else(|| {
@@ -84,6 +115,17 @@ mod tests {
     fn every_version_before_0_3_refuses_the_key() {
         assert!(["0.1.0", "0.2.1", "0.2.2", "0.2.10"].into_iter().all(refuses_engine));
         assert!(!["0.3.0-beta.1", "0.3.0", "0.10.0", "1.0.0", "nightly"].into_iter().any(refuses_engine));
+    }
+    #[test]
+    fn a_title_keeps_its_letters_and_the_rest_of_the_file() {
+        let dir = std::env::temp_dir().join(format!("skald-hub-title-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("game.toml"), "title = \"Uebung\"   # shown in the window\nstart = \"start\"\n").unwrap();
+        write_title(&dir, "Größte \"Übung\"").unwrap();
+        assert_eq!(read(&dir).title.as_deref(), Some("Größte \"Übung\""));
+        let text = fs::read_to_string(dir.join("game.toml")).unwrap();
+        assert!(text.ends_with("   # shown in the window\nstart = \"start\"\n"), "{text}");
+        fs::remove_dir_all(dir).ok();
     }
     #[test]
     fn the_version_is_changed_only_where_the_game_already_names_one() {

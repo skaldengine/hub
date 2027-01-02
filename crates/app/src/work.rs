@@ -19,7 +19,7 @@ pub struct Done {
 
 pub struct Work {
     tasks: Vec<Task>,
-    late: (Sender<Fail>, Receiver<Fail>),
+    late: (Sender<Option<Fail>>, Receiver<Option<Fail>>),
 }
 
 impl Default for Work {
@@ -41,8 +41,8 @@ impl Work {
         std::thread::spawn(move || {
             send.send(run(&hub, &own_command, &own_job)).ok();
             ctx.request_repaint();
-            if let Some(e) = own_job.kept().and_then(Editor::watch) {
-                late.send(e).ok();
+            if let Some(editor) = own_job.kept() {
+                late.send(Editor::watch(editor)).ok();
                 ctx.request_repaint();
             }
         });
@@ -61,20 +61,34 @@ impl Work {
         });
         all
     }
-    pub fn late(&self) -> Vec<Fail> {
+    pub fn late(&self) -> Vec<Option<Fail>> {
         self.late.1.try_iter().collect()
     }
     pub fn find(&self, is: impl Fn(&Command) -> bool) -> Option<&Task> {
         self.tasks.iter().find(|t| is(&t.command))
     }
     pub fn install(&self, id: &str) -> Option<&Task> {
-        self.find(|c| matches!(c, Command::Install { version } if version == id))
+        self.find(|c| matches!(c, Command::Install { version, .. } if version == id))
+    }
+    pub fn installs(&self) -> impl Iterator<Item = String> + '_ {
+        self.tasks.iter().filter_map(|t| match &t.command {
+            Command::Install { version, .. } => Some(version.clone()),
+            _ => None,
+        })
+    }
+    pub fn on(&self, id: &str) -> Option<&Task> {
+        self.find(|c| match c {
+            Command::Install { version, .. } | Command::Part { version, .. } => version == id,
+            Command::Repair { version } | Command::Move { version, .. } | Command::Remove { version } => version == id,
+            _ => false,
+        })
     }
     pub fn long(&self) -> Option<&Task> {
         self.find(|c| {
-            let quick = Command::Update { check: true };
-            matches!(c, Command::Install { .. } | Command::Update { .. } | Command::Use { .. }) && *c != quick
-                || matches!(c, Command::Backup { .. } | Command::New { .. })
+            let more = matches!(c, Command::Backup { .. } | Command::New { .. } | Command::Restore { .. });
+            let one = matches!(c, Command::Install { .. } | Command::Update { check: false } | Command::Clean { .. });
+            let care = matches!(c, Command::Part { .. } | Command::Repair { .. } | Command::Move { .. });
+            one || more || care || matches!(c, Command::Use { dry: false, .. })
         })
     }
     pub fn idle(&self) -> bool {

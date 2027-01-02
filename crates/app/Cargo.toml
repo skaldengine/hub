@@ -11,6 +11,7 @@ repository.workspace = true
 name = "skald_hub_app"
 
 [dependencies]
+serde_json.workspace = true
 skald-hub-core.workspace = true
 clap.workspace = true
 image.workspace = true
@@ -44,7 +45,6 @@ windows-sys = { version = "0.61", features = [
 [dev-dependencies]
 skald-hub-trial = { path = "../trial" }
 egui_kittest = "0.38"
-serde_json.workspace = true
 
 [build-dependencies]
 winresource.workspace = true

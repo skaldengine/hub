@@ -3,7 +3,7 @@ use crate::theme;
 use egui::{Color32, CornerRadius, FontId, Frame, Hyperlink, Id, Label, Layout, Margin, RichText, Stroke, Ui, vec2};
 use std::sync::Arc;
 
-const STEP: f32 = 18.0;
+const STEP: f32 = 20.0;
 
 pub fn show(ui: &mut Ui, text: &str) {
     let id = Id::unique("notes");
@@ -14,7 +14,7 @@ pub fn show(ui: &mut Ui, text: &str) {
         new
     });
     ui.scope(|ui| {
-        ui.spacing_mut().interact_size.y = 18.0;
+        ui.spacing_mut().interact_size.y = 22.0;
         for block in &notes.1 {
             one(ui, block);
         }
@@ -24,7 +24,7 @@ pub fn show(ui: &mut Ui, text: &str) {
 fn one(ui: &mut Ui, block: &Block) {
     match block {
         Block::Title(level, line) => {
-            let size = [20.0, 17.0, 15.0][usize::from(level.saturating_sub(1).min(2))];
+            let size = [20.0, 17.5, 15.5][usize::from(level.saturating_sub(1).min(2))];
             ui.add_space(12.0);
             flow(ui, line, &|_| theme::bold(size), theme::bright());
             ui.add_space(4.0);
@@ -35,7 +35,7 @@ fn one(ui: &mut Ui, block: &Block) {
         }
         Block::Item { deep, mark, line } => item(ui, *deep, *mark, line),
         Block::Quote(line) => {
-            let frame = Frame::new().fill(theme::well()).corner_radius(CornerRadius::same(6));
+            let frame = Frame::new().fill(theme::quiet()).corner_radius(CornerRadius::same(10));
             frame.inner_margin(Margin::symmetric(14, 10)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 text(ui, line);
@@ -43,7 +43,7 @@ fn one(ui: &mut Ui, block: &Block) {
             ui.add_space(6.0);
         }
         Block::Code(code) => {
-            let frame = Frame::new().fill(theme::well()).stroke(Stroke::new(1.0, theme::line())).corner_radius(6);
+            let frame = Frame::new().fill(theme::quiet()).stroke(Stroke::new(1.0, theme::line())).corner_radius(10);
             frame.inner_margin(Margin::symmetric(12, 9)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.add(Label::new(RichText::new(code).monospace().color(theme::bright())).selectable(true).wrap());
@@ -66,9 +66,9 @@ fn item(ui: &mut Ui, deep: usize, mark: Option<u64>, line: &Line) {
             Some(n) => format!("{n}."),
         };
         let wide = if mark.len() > 3 { STEP + 8.0 } else { STEP + 2.0 };
-        ui.allocate_ui_with_layout(vec2(wide, 18.0), Layout::left_to_right(egui::Align::Min), |ui| {
+        ui.allocate_ui_with_layout(vec2(wide, 22.0), Layout::left_to_right(egui::Align::Min), |ui| {
             ui.set_min_width(wide);
-            ui.label(RichText::new(mark).color(theme::accent_ink()));
+            ui.label(RichText::new(mark).color(theme::amber()));
         });
         ui.vertical(|ui| text(ui, line));
     });
@@ -99,7 +99,7 @@ fn table(ui: &mut Ui, rows: &[Vec<Line>]) {
 }
 
 fn text(ui: &mut Ui, line: &Line) {
-    flow(ui, line, &|p| if p.bold { theme::bold(13.5) } else { theme::body(13.5) }, theme::text());
+    flow(ui, line, &|p| if p.bold { theme::bold(14.5) } else { theme::body(14.5) }, theme::bright());
 }
 
 fn flow(ui: &mut Ui, line: &Line, font: &dyn Fn(&Piece) -> FontId, ink: Color32) {
@@ -109,11 +109,11 @@ fn flow(ui: &mut Ui, line: &Line, font: &dyn Fn(&Piece) -> FontId, ink: Color32)
             let ink = if p.bold { theme::bright() } else { ink };
             let mut words = RichText::new(&p.text).font(font(p)).color(ink);
             if p.code {
-                words = words.background_color(theme::well()).color(theme::bright());
+                words = words.background_color(theme::quiet()).color(theme::bright());
             }
             match &p.link {
                 Some(url) => {
-                    let link = Hyperlink::from_label_and_url(words.color(theme::link()), url);
+                    let link = Hyperlink::from_label_and_url(words.color(theme::bright()), url);
                     ui.add(link.open_in_new_tab(true));
                 }
                 None => drop(ui.label(words)),

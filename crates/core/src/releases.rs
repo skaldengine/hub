@@ -2,6 +2,7 @@ use crate::{
     Hub, SYSTEM,
     fail::{Fail, Result},
     fetch, files, sums,
+    versions::parts::{self, Part},
 };
 use semver::Version;
 use serde::{Deserialize, Serialize};
@@ -61,6 +62,7 @@ pub struct Release {
     #[serde(skip)]
     pub text: Option<String>,
     pub package: Option<Package>,
+    pub parts: Vec<Part>,
     pub downloaded: u64,
 }
 
@@ -119,6 +121,10 @@ pub fn read(hub: &Hub, system: &str, all: &[Published]) -> Vec<Release> {
         let package = r.package(|n| is_engine(n, system));
         let changed = r.assets.iter().find(|a| is_engine(&a.name, system)).and_then(|a| a.updated_at.clone());
         let date = if nightly { changed.or_else(|| r.published_at.clone()) } else { r.published_at.clone() };
+        let part = |id: &&str| {
+            let package = r.package(|n| n == parts::file(id))?;
+            Some(Part { id: id.to_string(), size: package.size, package })
+        };
         let id = version.as_ref().filter(|_| !nightly).map_or_else(|| NIGHTLY.to_string(), Version::to_string);
         let release = Release {
             id,
@@ -128,6 +134,7 @@ pub fn read(hub: &Hub, system: &str, all: &[Published]) -> Vec<Release> {
             text: r.body.clone().filter(|b| !b.trim().is_empty()),
             downloaded: package.as_ref().map_or(0, |p| fetch::have(&archive(hub, p))),
             package,
+            parts: parts::PARTS.iter().filter_map(part).collect(),
         };
         found.push((version, release));
     }

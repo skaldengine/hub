@@ -1,5 +1,7 @@
 mod window;
 
+pub use window::to_front;
+
 use crate::{
     Hub, Job,
     engine::{Engine, last_words},

@@ -53,9 +53,12 @@ impl Window {
             return;
         }
         let ids: Vec<String> = self.data.versions.installed.iter().map(|v| v.id.clone()).collect();
+        let wish = self.data.settings.version.as_ref().filter(|v| ids.contains(v) && self.able(v).flat);
         let solid = ids.iter().find(|id| self.able(id).solid);
-        let version = solid.or_else(|| ids.iter().find(|id| self.able(id).flat)).or(ids.first()).cloned();
-        let kind = if solid.is_none() && !ids.is_empty() { "platformer2d" } else { "thirdperson" };
+        let flat = ids.iter().find(|id| self.able(id).flat);
+        let version = wish.or(solid).or(flat).or(ids.first()).cloned();
+        let small = version.as_ref().is_some_and(|v| !self.able(v).solid);
+        let kind = if small { "platformer2d" } else { "thirdperson" };
         (self.form.version, self.form.kind) = (version, kind.into());
     }
     pub(crate) fn plan(&self) -> Plan {
@@ -74,7 +77,8 @@ impl Window {
         let folder = Some(self.form_folder());
         let kind = Some(self.form.kind.clone());
         let project = self.form_folder().join(&name).to_string_lossy().into_owned();
-        let new = Command::New { name, kind, folder, version: Some(version), open: false };
+        let title = Some(self.form.name.trim().to_string());
+        let new = Command::New { name, title, kind, folder, version: Some(version), open: false };
         self.then(ctx, new, open.then_some(Command::Open { project }));
     }
 }

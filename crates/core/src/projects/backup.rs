@@ -12,11 +12,40 @@ use std::{
 };
 use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
 
+const UNKNOWN: &str = "unknown";
+
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct Backup {
     pub file: PathBuf,
     pub files: usize,
     pub size: u64,
+    pub made: u64,
+    pub version: Option<String>,
+}
+
+fn stem(project: &Path) -> String {
+    format!("{}-", project.file_name().unwrap_or_default().to_string_lossy())
+}
+
+pub fn all(hub: &Hub, project: &Path) -> Vec<Backup> {
+    let stem = stem(project);
+    let files = fs::read_dir(hub.backups()).into_iter().flatten().flatten().map(|f| f.path());
+    let mut all: Vec<Backup> = files.filter_map(|f| known(&f, &stem, project)).collect();
+    all.sort_by(|a, b| (b.made, &b.file).cmp(&(a.made, &a.file)));
+    all
+}
+
+fn known(file: &Path, stem: &str, project: &Path) -> Option<Backup> {
+    const STAMP: usize = 17;
+    let rest = file.file_name()?.to_str()?.strip_prefix(stem)?.strip_suffix(".zip")?;
+    let made = files::seconds(rest)?;
+    let version = rest.get(STAMP..)?.strip_prefix('-')?;
+    let version = (version != UNKNOWN).then(|| version.to_string());
+    let zip = ZipArchive::new(BufReader::new(File::open(file).ok()?)).ok()?;
+    let owner = PathBuf::from(String::from_utf8_lossy(zip.comment()).as_ref());
+    let mine = owner.as_os_str().is_empty() || super::same(&owner, project);
+    let size = fs::metadata(file).ok()?.len();
+    mine.then(|| Backup { file: file.into(), files: zip.len(), size, made, version })
 }
 
 pub fn make(hub: &Hub, project: &Project, job: &Job) -> Result<Backup> {
@@ -25,9 +54,8 @@ pub fn make(hub: &Hub, project: &Project, job: &Job) -> Result<Backup> {
     let total = all.iter().map(|f| f.1).sum();
     hub.needs_room(&hub.backups(), total)?;
     job.stage(Stage::Backup, total);
-    let name = project.path.file_name().unwrap_or_default().to_string_lossy();
-    let before = project.version.as_deref().unwrap_or("unknown");
-    let stem = format!("{name}-{}-{before}", files::stamp(files::now()));
+    let (now, before) = (files::now(), project.version.as_deref().unwrap_or(UNKNOWN));
+    let stem = format!("{}{}-{before}", stem(&project.path), files::stamp(now));
     let more = (2..).map(|n| format!("{stem}-{n}.zip"));
     let names = std::iter::once(format!("{stem}.zip")).chain(more).map(|n| hub.backups().join(n));
     let file = names.into_iter().find(|f| !f.exists()).unwrap_or_default();
@@ -39,7 +67,7 @@ pub fn make(hub: &Hub, project: &Project, job: &Job) -> Result<Backup> {
     }
     files::patient(|| fs::rename(&new, &file)).at(&file)?;
     let size = fs::metadata(&file).at(&file)?.len();
-    Ok(Backup { file, files: all.len(), size })
+    Ok(Backup { file, files: all.len(), size, made: now, version: project.version.clone() })
 }
 
 fn collect(root: &Path, rel: &Path, all: &mut Vec<(PathBuf, u64)>) -> Result<()> {
@@ -89,6 +117,7 @@ fn write(root: &Path, all: &[(PathBuf, u64)], to: &Path, job: &Job) -> Result<()
             job.add(n as u64);
         }
     }
+    zip.set_raw_comment(root.to_string_lossy().as_bytes().into()).map_err(broken)?;
     let file = zip.finish().map_err(broken)?.into_inner().map_err(|e| crate::fail::of_file(e.error(), to))?;
     file.sync_all().at(to)
 }

@@ -29,7 +29,7 @@ fn versions_stand_side_by_side_and_the_newest_comes_first() {
         s.install(id);
     }
     assert_eq!(ids(&s.hub), ["0.10.0", "0.2.1", "nightly"]);
-    assert_eq!(versions::newest(&s.hub).unwrap().id, "0.10.0");
+    assert_eq!(versions::of_choice(&s.hub, None).unwrap().id, "0.10.0");
     versions::remove(&s.hub, "0.10.0", &job()).unwrap();
     assert_eq!(ids(&s.hub), ["0.2.1", "nightly"]);
     assert_eq!(versions::remove(&s.hub, "0.10.0", &job()).unwrap_err().code, "not_installed");

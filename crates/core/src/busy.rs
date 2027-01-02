@@ -21,3 +21,32 @@ pub fn any_runs(version: &Path) -> bool {
     });
     programs.into_iter().any(|p| runs(&p))
 }
+
+#[cfg(windows)]
+pub fn alive(process: u32) -> bool {
+    use windows_sys::Win32::{
+        Foundation::CloseHandle,
+        System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW},
+    };
+    let (mut name, mut long) = ([0; 1024], 1024);
+    // SAFETY: the handle is closed again, and the name is only read as far as the call says
+    let told = unsafe {
+        let p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, process);
+        if p.is_null() {
+            return false;
+        }
+        let told = QueryFullProcessImageNameW(p, 0, name.as_mut_ptr(), &mut long) != 0;
+        CloseHandle(p);
+        told
+    };
+    told && is_skald(Path::new(&String::from_utf16_lossy(&name[..long as usize])))
+}
+
+#[cfg(not(windows))]
+pub fn alive(process: u32) -> bool {
+    fs::read_link(format!("/proc/{process}/exe")).is_ok_and(|p| is_skald(&p))
+}
+
+fn is_skald(program: &Path) -> bool {
+    program.file_name().is_some_and(|n| n.to_string_lossy().starts_with("skald"))
+}

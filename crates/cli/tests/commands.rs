@@ -28,14 +28,18 @@ fn an_agent_can_do_everything_without_a_window() {
     assert_eq!(good(&["install"])["installed"]["id"], "0.2.1");
     good(&["install", "0.2.0"]);
     assert_eq!(good(&["kinds"])["kinds"][0]["name"], "thirdperson");
-    let made = good(&["new", "mygame", "--kind", "empty", "--version", "0.2.0"]);
+    let made = good(&["new", "mygame", "--title", "Mein Spiel", "--kind", "empty", "--version", "0.2.0"]);
     let path = made["created"]["path"].as_str().unwrap().to_string();
     assert!(Path::new(&path).join("game.toml").is_file());
     assert_eq!(good(&["projects"])["projects"][0]["version"], "0.2.0");
-    assert_eq!(good(&["open", "mygame"])["opened"]["title"], "mygame");
+    assert_eq!(good(&["open", "mygame"])["opened"]["title"], "Mein Spiel");
     s.close(&skald_hub_core::versions::find(&s.hub, "0.2.0").unwrap());
+    assert_eq!(good(&["use", "mygame", "0.2.1", "--dry"])["plan"]["to"], "0.2.1");
     assert_eq!(good(&["use", "mygame", "0.2.1"])["changed"]["before"], "0.2.0");
     assert_eq!(good(&["backup", "mygame"])["backup"]["files"], 4);
+    assert_eq!(good(&["backups", "mygame"])["backups"].as_array().unwrap().len(), 2);
+    assert_eq!(good(&["restore", "mygame"])["restored"]["project"]["version"], "0.2.1");
+    assert_eq!(good(&["clean", "--dry"])["cleaned"]["versions"][0], "0.2.0");
     assert_eq!(good(&["doctor"])["3d"]["runs"], "yes");
     assert_eq!(good(&["update", "--check"])["current"], skald_hub_core::VERSION);
     assert_eq!(good(&["settings", "--language", "de"])["language"], "de");
@@ -43,6 +47,34 @@ fn an_agent_can_do_everything_without_a_window() {
     assert_eq!((&both["appearance"], &both["language"]), (&"light".into(), &"de".into()));
     assert_eq!(good(&["forget", "mygame"])["forgotten"]["path"], path);
     assert_eq!(good(&["remove", "0.2.0"])["removed"]["id"], "0.2.0");
+}
+
+#[test]
+fn an_agent_chooses_parts_and_folders_too() {
+    let s = Stage::with_servers("cli-parts", &["v0.3.0", "v0.3.1"]);
+    let good = |args: &[&str]| {
+        let (good, json, err) = call(&s, args);
+        assert!(good, "{args:?}: {err}");
+        json
+    };
+    let (other, third) = (s.dir.join("other drive"), s.dir.join("third drive"));
+    let (other, third) = (other.to_str().unwrap(), third.to_str().unwrap());
+    let none = good(&["install", "0.3.0", "--parts", "none", "--in", other]);
+    assert_eq!(none["installed"]["parts"].as_array().unwrap().len(), 0);
+    assert!(Path::new(other).join("0.3.0").is_dir());
+    let one = ["server-linux-x86_64"];
+    assert_eq!(good(&["part", "0.3.0", one[0]])["parts"]["parts"][0], one[0]);
+    assert_eq!(good(&["part", "0.3.0", one[0], "--remove"])["parts"]["parts"].as_array().unwrap().len(), 0);
+    assert_eq!(good(&["repair", "0.3.0"])["repaired"]["again"], false);
+    assert_eq!(good(&["move", "0.3.0", third])["moved"]["id"], "0.3.0");
+    assert!(Path::new(third).join("0.3.0").is_dir() && !Path::new(other).join("0.3.0").exists());
+    good(&["install", "0.3.1"]);
+    assert_eq!(good(&["settings", "--version", "0.3.0"])["version"], "0.3.0");
+    assert_eq!(good(&["new", "mygame"])["created"]["version"], "0.3.0");
+    assert!(good(&["settings", "--version", "newest"])["version"].is_null());
+    assert!(good(&["storage"])["storage"]["versions"].as_u64().unwrap() > 1_000_000);
+    let (bad, _, err) = call(&s, &["part", "0.3.0", "sound"]);
+    assert!(!bad && err.contains("server-linux-aarch64"), "{err}");
 }
 
 #[test]

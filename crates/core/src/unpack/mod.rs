@@ -19,6 +19,7 @@ pub struct Order<'a> {
     pub archive: &'a Path,
     pub to: &'a Path,
     pub most: u64,
+    pub skip: &'a [String],
     pub job: &'a Job,
 }
 
@@ -46,6 +47,9 @@ fn unsafe_name(name: &str) -> Fail {
 }
 
 impl Order<'_> {
+    fn skips(&self, name: &Path) -> bool {
+        !self.skip.is_empty() && self.skip.iter().any(|s| name.ends_with(s))
+    }
     fn begin(&self, total: u64) -> Result<()> {
         if total > self.most {
             return Err(broken(format!("{total} bytes")));

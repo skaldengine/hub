@@ -24,6 +24,7 @@ pub enum Stage {
     Create,
     Start,
     Remove,
+    Move,
 }
 
 impl Stage {
@@ -38,6 +39,7 @@ impl Stage {
             Stage::Create => "stage.create",
             Stage::Start => "stage.start",
             Stage::Remove => "stage.remove",
+            Stage::Move => "stage.move",
         }
     }
 }

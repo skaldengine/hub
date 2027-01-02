@@ -87,7 +87,7 @@ impl Place {
         let new = hub.downloads().join(".hub-new");
         files::remove(&new)?;
         let most = 1_000_000_000;
-        unpack::unpack(&Order { hub, archive, to: &new, most, job })?;
+        unpack::unpack(&Order { hub, archive, to: &new, most, skip: &[], job })?;
         let inner = fs::read_dir(&new).at(&new)?.flatten().map(|f| f.path()).find(|p| p.is_dir());
         let from = inner.unwrap_or_else(|| new.clone());
         let names = PROGRAMS.map(|p| format!("{p}{}", std::env::consts::EXE_SUFFIX));

@@ -34,5 +34,14 @@ To try the Hub with the engine that is really published, start the workflow *Bui
 
 ```sh
 skald-hub-app --home /tmp/hub
-skald-hub-app --home /tmp/hub --page versions --lang de --size 1080x720 --shot picture.png
+skald-hub-app --home /tmp/hub --page versions --lang de --size 1200x820 --shot picture.png
 ```
+
+With `--shot` the window stays outside of the screen in Windows. `--down 400` scrolls the page first, `--dialog use` opens a question: `remove`, `notes`, `use`, `backups`, `restore` or `clean`.
+
+```sh
+skald-hub-app --home /tmp/hub --film frames --steps "20 90x163 40 ~500x300 20"
+ffmpeg -framerate 60 -i frames/%04d.png -pix_fmt yuv420p film.mp4
+```
+
+`--film` writes every frame of a little play into a folder, sixty for a second. In `--steps` a number waits that many frames, `90x163` moves the mouse there and clicks, `~500x300` only moves it.

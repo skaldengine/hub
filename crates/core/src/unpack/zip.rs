@@ -13,7 +13,7 @@ struct Entry {
 pub fn unpack(o: &Order) -> Result<()> {
     let file = File::open(o.archive).at(o.archive)?;
     let mut zip = ZipArchive::new(BufReader::new(file)).map_err(broken)?;
-    let plan = plan(&mut zip)?;
+    let plan: Vec<Entry> = plan(&mut zip)?.into_iter().filter(|e| !o.skips(&e.to)).collect();
     o.begin(plan.iter().map(|e| e.size).fold(0, u64::saturating_add))?;
     for entry in plan {
         let mut from = zip.by_index(entry.index).map_err(broken)?;

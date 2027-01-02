@@ -1,6 +1,10 @@
 use crate::{Item, Server, hex, pack};
 use serde_json::{Value, json};
-use skald_hub_core::{Hub, SYSTEM, busy, editor::Eyes, versions, versions::Installed};
+use skald_hub_core::{
+    Hub, SYSTEM, busy,
+    editor::Eyes,
+    versions::{self, Installed, parts},
+};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -30,6 +34,7 @@ pub struct Release<'a> {
     pub list: Option<String>,
     pub digest: Option<String>,
     pub size: Option<usize>,
+    pub servers: Vec<(String, Vec<u8>)>,
     pub date: &'a str,
     pub text: &'a str,
 }
@@ -88,7 +93,16 @@ impl<'a> Release<'a> {
         let sum = hex(&pack(&items, &name));
         let list = Some(format!("{sum} *{name}\n"));
         let (date, digest) = ("2026-12-20T10:00:00Z", Some(format!("sha256:{sum}")));
-        Self { tag, name, items, list, digest, size: None, date, text: NOTES }
+        Self { tag, name, items, list, digest, size: None, servers: vec![], date, text: NOTES }
+    }
+    pub fn with_servers(tag: &'a str) -> Self {
+        let mut r = Self::engine(tag);
+        let folder = r.name.trim_end_matches(&format!(".{END}")).to_string();
+        let servers = parts::PARTS.map(|id| (parts::file(id), format!("{id} of {tag}").repeat(900).into_bytes()));
+        for (name, bytes) in &servers {
+            r.items.push(Item::Program(format!("{folder}/player/{name}"), bytes.clone()));
+        }
+        Self { servers: servers.to_vec(), ..Self::of(tag, r.name, r.items) }
     }
     pub fn on(tag: &'a str, doctor: &Value) -> Self {
         let mut r = Self::engine(tag);
@@ -126,6 +140,11 @@ impl Stage {
         let eyes = Eyes { window: |_| None, blind: Duration::from_secs(1), ..Eyes::default() };
         Hub { pause: Duration::from_millis(1), eyes, ..Hub::at(home.into(), Some(server.url.clone())) }
     }
+    pub fn with_servers(name: &str, tags: &[&str]) -> Self {
+        let mut stage = Self::new(name);
+        tags.iter().for_each(|t| drop(stage.publish(Release::with_servers(t))));
+        stage
+    }
     pub fn with(name: &str, tags: &[&str]) -> Self {
         let mut stage = Self::new(name);
         tags.iter().for_each(|t| drop(stage.publish(Release::engine(t))));
@@ -139,7 +158,15 @@ impl Stage {
         let path = format!("/dl/{}/{}", r.tag, r.name);
         let mut assets = vec![json!({"name": r.name, "size": r.size.unwrap_or(bytes.len()), "digest": r.digest,
             "updated_at": r.date, "browser_download_url": self.server.put(&path, bytes)})];
-        if let Some(list) = r.list {
+        let mut list = r.list;
+        for (name, bytes) in r.servers {
+            let sum = hex(&bytes);
+            list.iter_mut().for_each(|l| *l += &format!("{sum} *{name}\n"));
+            let (size, url) = (bytes.len(), self.server.put(&format!("/dl/{}/{name}", r.tag), bytes));
+            assets.push(json!({"name": name, "size": size, "digest": format!("sha256:{sum}"),
+                "browser_download_url": url}));
+        }
+        if let Some(list) = list {
             let url = self.server.put(&format!("/dl/{}/SHA256SUMS", r.tag), list);
             assets.push(json!({"name": "SHA256SUMS", "size": 97, "browser_download_url": url}));
         }
@@ -194,6 +221,9 @@ impl Running {
     pub fn of(v: &Installed) -> Self {
         let program = skald_hub_core::versions::program(&v.folder);
         Self(Command::new(program).args(["wait", "60"]).spawn().unwrap())
+    }
+    pub fn id(&self) -> u32 {
+        self.0.id()
     }
 }
 

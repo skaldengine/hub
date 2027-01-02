@@ -5,9 +5,9 @@ use egui_kittest::kittest::Queryable;
 use help::{click, open, settle, with};
 use skald_hub_app::{Dialog, Page};
 use skald_hub_core::{
-    Command, Hub, Lang,
+    Command, Hub, Job, Lang,
     card::{Asked, Report, judge},
-    projects,
+    projects::{self, New},
     versions::{self, Versions},
 };
 use skald_hub_trial::{Stage, Trick};
@@ -20,8 +20,7 @@ fn nobody(names: Vec<String>) -> Report {
 fn a_beginner_gets_from_nothing_to_an_open_project() {
     let s = Stage::with("beginner", &["v0.2.0", "v0.2.1"]);
     let mut h = open(&s, vec2(1080.0, 720.0));
-    h.get_by_label("Make your own games");
-    assert!(h.query_by_label("New project").is_none());
+    h.get_by_label("Your first game");
     click(&mut h, "Install Skald 0.2.1");
     h.get_by_label("Skald 0.2.1 is installed.");
     click(&mut h, "New project");
@@ -36,7 +35,7 @@ fn a_beginner_gets_from_nothing_to_an_open_project() {
     assert_eq!(h.state().page, Page::Projects);
     h.get_by_label("Open");
     let all = projects::list(&s.hub);
-    assert_eq!((all.len(), all[0].title.as_str(), all[0].version.as_deref()), (1, "my-game", Some("0.2.1")));
+    assert_eq!((all.len(), all[0].title.as_str(), all[0].version.as_deref()), (1, "My game", Some("0.2.1")));
     assert_eq!(std::fs::read_to_string(all[0].path.join("kind.txt")).unwrap(), "racing");
     let edited = all[0].path.join("edited.txt");
     let started = std::time::Instant::now();
@@ -64,7 +63,10 @@ fn everything_important_works_with_the_keyboard() {
     let mut h = open(&s, vec2(1080.0, 720.0));
     tab_to(&mut h, "Versions");
     assert_eq!(h.state().page, Page::Versions);
+    tab_to(&mut h, "Install a version");
+    assert_eq!(h.state().page, Page::Install);
     tab_to(&mut h, "Install");
+    assert_eq!(h.state().page, Page::Versions);
     assert_eq!(versions::installed(&s.hub).len(), 1);
     tab_to(&mut h, "Projects");
     tab_to(&mut h, "New project");
@@ -99,14 +101,16 @@ fn removing_a_version_asks_first_and_names_the_projects() {
     let mut h = open(&s, vec2(1080.0, 720.0));
     h.state_mut().page = Page::Versions;
     settle(&mut h);
-    click(&mut h, "Remove this version");
+    click(&mut h, "Skald 0.2.1: More");
+    click(&mut h, "Remove …");
     h.get_by_label("Remove Skald 0.2.1?");
-    h.get_by_label_contains("The a");
+    assert_eq!(h.query_all_by_label_contains("The a").count(), 2);
     h.key_press(Key::Escape);
     settle(&mut h);
     assert!(h.query_by_label("Remove Skald 0.2.1?").is_none());
     assert_eq!(versions::installed(&s.hub).len(), 1);
-    click(&mut h, "Remove this version");
+    click(&mut h, "Skald 0.2.1: More");
+    click(&mut h, "Remove …");
     click(&mut h, "Remove");
     assert!(versions::installed(&s.hub).is_empty());
     h.state_mut().page = Page::Projects;
@@ -140,11 +144,11 @@ fn every_page_shows_in_both_languages_and_small() {
         projects::add(&s.hub, &s.game(&format!("game{i}"), "")).unwrap();
     }
     std::fs::remove_dir_all(s.dir.join("games here/game3")).unwrap();
-    for size in [vec2(820.0, 560.0), vec2(1500.0, 950.0)] {
+    for size in [vec2(860.0, 600.0), vec2(1500.0, 950.0)] {
         let mut h = open(&s, size);
         for (lang, title) in [(Lang::En, "Settings"), (Lang::De, "Einstellungen")] {
             h.state_mut().speak(lang);
-            for page in [Page::Projects, Page::New, Page::Versions, Page::Pc, Page::Settings] {
+            for page in [Page::Projects, Page::New, Page::Versions, Page::Install, Page::Pc, Page::Settings] {
                 h.state_mut().go(page);
                 settle(&mut h);
                 assert!(h.query_by_label("?").is_none(), "a text is missing on {page:?}");
@@ -155,20 +159,33 @@ fn every_page_shows_in_both_languages_and_small() {
 }
 
 #[test]
+fn the_window_rests_in_every_size() {
+    let s = Stage::with("sizes", &["v0.2.1"]);
+    s.install("0.2.1");
+    for name in ["one", "two"] {
+        let new = New { name: name.into(), kind: Some("racing".into()), ..New::default() };
+        projects::create(&s.hub, &new, &Job::default()).unwrap();
+    }
+    for wide in [860.0, 1000.0, 1300.0, 1900.0] {
+        open(&s, vec2(wide, 800.0));
+    }
+}
+
+#[test]
 fn nothing_is_cut_off_at_the_right_edge() {
     let s = Stage::with("edge", &["v0.2.1"]);
-    let mut h = open(&s, vec2(820.0, 560.0));
+    let mut h = open(&s, vec2(860.0, 600.0));
     h.state_mut().data.report = Some(Ok(nobody(vec![])));
     for lang in [Lang::En, Lang::De] {
         h.state_mut().speak(lang);
-        for page in [Page::Projects, Page::Versions, Page::Pc, Page::Settings] {
+        for page in [Page::Projects, Page::Versions, Page::Install, Page::Pc, Page::Settings] {
             h.state_mut().go(page);
             settle(&mut h);
             for role in [Role::Link, Role::Button, Role::Label] {
                 for node in h.query_all_by_role(role) {
                     let edge = node.rect().right();
-                    let of_window = node.rect().bottom() < 36.0;
-                    assert!(edge < 790.0 || of_window, "{page:?} {lang:?}: {edge} {node:?}");
+                    let of_window = node.rect().bottom() <= 36.0;
+                    assert!(edge <= 860.0 - 32.0 || of_window, "{page:?} {lang:?}: {edge} {node:?}");
                 }
             }
         }
@@ -217,14 +234,14 @@ fn without_a_network_the_window_says_so_and_goes_on() {
 fn a_list_that_may_be_old_says_so() {
     let s = Stage::with("old-list", &["v0.2.1"]);
     let mut h = open(&s, vec2(1080.0, 720.0));
-    h.state_mut().go(Page::Versions);
+    h.state_mut().go(Page::Install);
     settle(&mut h);
     assert!(h.query_by_label_contains("GitHub cannot be reached").is_none());
     s.server.trick(skald_hub_trial::stage::RELEASES, Trick::Status(500), 99);
     h.key_press(Key::F5);
     settle(&mut h);
     h.get_by_label_contains("GitHub cannot be reached");
-    h.get_by_label("Skald 0.2.1");
+    h.get_by_role_and_label(Role::RadioButton, "Skald 0.2.1");
 }
 
 #[test]
@@ -240,8 +257,10 @@ fn every_text_that_the_code_asks_for_exists() {
         let text = std::fs::read_to_string(&path).unwrap();
         for word in text.split('"').skip(1).step_by(2) {
             let Some((group, rest)) = word.split_once('.') else { continue };
-            let groups =
-                ["app", "update", "welcome", "projects", "new", "versions", "remove", "use", "pc", "notes", "settings"];
+            let groups = [
+                "app", "update", "welcome", "projects", "new", "versions", "remove", "use", "pc", "notes", "settings",
+                "backup", "clean", "part", "storage", "stage",
+            ];
             let plain = |t: &str| t.chars().all(|c| c.is_ascii_lowercase() || c == '_');
             if groups.contains(&group) && !rest.is_empty() && plain(rest) && rest != "json" {
                 let key = skald_hub_core::text::find(Lang::De, word);

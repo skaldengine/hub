@@ -18,6 +18,8 @@ struct Entry {
     path: PathBuf,
     opened: u64,
     version: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    kind: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -31,6 +33,8 @@ pub struct Project {
     pub here: bool,
     pub opened: u64,
     pub picture: Option<PathBuf>,
+    pub kind: Option<String>,
+    pub open: bool,
 }
 
 fn file(hub: &Hub) -> PathBuf {
@@ -66,7 +70,8 @@ fn show(e: Entry, installed: &[versions::Installed]) -> Project {
     let ready = version.as_ref().map_or(!installed.is_empty(), |v| installed.iter().any(|i| i.id == *v));
     let picture = if here { game::picture(&e.path) } else { None };
     let (title, flat) = (game.title.unwrap_or_else(folder), game.flat);
-    Project { title, version, ready, flat, here, opened: e.opened, picture, path: e.path }
+    let open = here && game::editor(&e.path).is_some();
+    Project { title, version, ready, flat, here, opened: e.opened, picture, kind: e.kind, open, path: e.path }
 }
 
 fn belongs(told: Option<String>, noted: Option<String>) -> Option<String> {
@@ -111,7 +116,7 @@ pub fn add(hub: &Hub, folder: &Path) -> Result<Project> {
         return Err(Fail::new("no_game").with("path", folder.display()));
     }
     let known = list(hub).into_iter().find(|p| same(&p.path, &folder)).and_then(|p| p.version);
-    let version = known.or_else(|| versions::newest(hub).ok().map(|v| v.id));
+    let version = known.or_else(|| versions::of_choice(hub, None).ok().map(|v| v.id));
     note(hub, &folder, version.as_deref(), true)
 }
 
@@ -127,6 +132,13 @@ pub fn note(hub: &Hub, folder: &Path, version: Option<&str>, touch: bool) -> Res
         e
     })?;
     Ok(show(entry, &versions::installed(hub)))
+}
+
+pub fn made_from(hub: &Hub, folder: &Path, kind: Option<&str>) -> Result<()> {
+    edit(hub, |all| {
+        let entry = all.iter_mut().find(|e| same(&e.path, folder));
+        entry.into_iter().for_each(|e| e.kind = kind.map(String::from));
+    })
 }
 
 pub fn forget(hub: &Hub, wish: &str) -> Result<Project> {

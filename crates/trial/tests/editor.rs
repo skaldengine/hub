@@ -130,7 +130,7 @@ fn a_project_of_the_nightly_opens_with_the_nightly() {
     s.install("0.2.1");
     let nightly = s.install("nightly");
     fs::write(nightly.folder.join("writes-engine"), "0.2.1").unwrap();
-    let new = New { name: "a".into(), kind: None, folder: None, version: Some("nightly".into()) };
+    let new = New { name: "a".into(), version: Some("nightly".into()), ..Default::default() };
     let p = projects::create(&s.hub, &new, &Job::default()).unwrap();
     let game = p.path.join("game.toml");
     let text = || fs::read_to_string(&game).unwrap();
@@ -154,7 +154,7 @@ fn a_project_of_the_nightly_goes_to_0_2_2_without_the_key_it_refuses() {
     let s = Stage::with("patch", &["v0.2.2", "nightly"]);
     let (old, nightly) = (s.install("0.2.2"), s.install("nightly"));
     fs::write(nightly.folder.join("writes-engine"), "nightly").unwrap();
-    let new = New { name: "a".into(), kind: None, folder: None, version: Some("nightly".into()) };
+    let new = New { name: "a".into(), version: Some("nightly".into()), ..Default::default() };
     let p = projects::create(&s.hub, &new, &Job::default()).unwrap();
     let game = p.path.join("game.toml");
     let text = || fs::read_to_string(&game).unwrap();
@@ -176,7 +176,7 @@ fn a_project_says_whether_it_is_in_2d() {
     let s = Stage::with("flat", &["v0.2.1"]);
     s.install("0.2.1");
     let make = |name: &str, kind: &str| {
-        let new = New { name: name.into(), kind: Some(kind.into()), folder: None, version: None };
+        let new = New { name: name.into(), kind: Some(kind.into()), ..Default::default() };
         projects::create(&s.hub, &new, &Job::default()).unwrap().flat
     };
     assert_eq!((make("a", "platformer2d"), make("b", "racing")), (Some(true), Some(false)));

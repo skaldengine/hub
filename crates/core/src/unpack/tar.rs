@@ -29,6 +29,7 @@ pub fn unpack(o: &Order) -> Result<()> {
         let mut entry = entry.map_err(broken)?;
         let (to, what) = look(&entry)?;
         match what {
+            _ if o.skips(&to) => {}
             What::File => {
                 let (size, mode) = (entry.size(), entry.header().mode().unwrap_or(0));
                 o.write(&mut entry, &to, size, mode & 0o111 != 0)?;
@@ -57,7 +58,7 @@ fn survey(o: &Order) -> Result<u64> {
         if !seen.insert(name.clone()) {
             return Err(unsafe_name(&name));
         }
-        total = total.saturating_add(entry.size());
+        total = total.saturating_add(if o.skips(&to) { 0 } else { entry.size() });
         if total > o.most {
             return Err(broken(format!("{total} bytes")));
         }
